@@ -80,6 +80,8 @@ data class AppData(
     val foldSequence: Boolean = false,
     val foldWorkerTop: Boolean = false,
     val openRows: Set<String> = emptySet(),
+    /** 일자 이동 카드는 기본 접힘 */
+    val openDayRot: Boolean = false,
 ) {
     fun worker(id: Int): Worker = workers[id] ?: Worker(defaultName(id))
 

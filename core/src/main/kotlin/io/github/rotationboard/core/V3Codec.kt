@@ -14,6 +14,7 @@ object V3Codec {
         val ui = buildJsonObject {
             put("foldSequence", data.foldSequence)
             put("foldWorkerTop", data.foldWorkerTop)
+            put("openDayRot", data.openDayRot)
             putJsonArray("openRows") { data.openRows.forEach { add(it) } }
         }
         return JsonObject(toJson(data) + ("app_ui" to ui)).toString()
@@ -25,6 +26,7 @@ object V3Codec {
         return data.copy(
             foldSequence = ui.bool("foldSequence", false),
             foldWorkerTop = ui.bool("foldWorkerTop", false),
+            openDayRot = ui.bool("openDayRot", false),
             openRows = (ui["openRows"] as? JsonArray)?.mapNotNull { it.str() }?.toSet() ?: emptySet(),
         )
     }

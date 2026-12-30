@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
@@ -19,6 +20,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -334,18 +336,25 @@ fun DateButton(value: String, empty: String, modifier: Modifier = Modifier, enab
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** 요일 7개를 항상 한 줄에 같은 폭으로 놓는다. */
 @Composable
 fun DayPills(days: List<Int>, onChange: (List<Int>) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         DAY_LABELS.forEachIndexed { i, name ->
             val day = i + 1
-            FilterChip(
-                selected = day in days,
-                onClick = { onChange(if (day in days) days - day else (days + day).sorted()) },
-                label = { Text(name) },
-                modifier = Modifier.heightIn(min = 34.dp),
-            )
+            val on = day in days
+            Box(
+                Modifier.weight(1f)
+                    .heightIn(min = 34.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (on) Palette.rh else Palette.surface2)
+                    .toggleable(value = on, role = Role.Checkbox) { checked ->
+                        onChange(if (checked) (days + day).sorted() else days - day)
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(name, color = if (on) Color.White else Palette.muted, fontSize = 12.sp, maxLines = 1)
+            }
         }
     }
 }

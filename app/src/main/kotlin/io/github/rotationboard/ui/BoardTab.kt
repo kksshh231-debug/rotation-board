@@ -158,15 +158,18 @@ fun BoardTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
     if (bundles.isNotEmpty()) {
         Section {
             SectionTitle("묶음 작업 목록")
-            bundles.forEachIndexed { i, b ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        b.all.joinToString(" + ") { "${it + 1}번" },
-                        Modifier.weight(1f), color = Palette.bundle(i), fontWeight = FontWeight.ExtraBold,
-                    )
-                    SmallButton("해제") {
-                        val head = b.all.toSet()
-                        model.update { d -> d.copy(bundles = d.bundles.filter { it.all.none(head::contains) }) }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                bundles.forEachIndexed { i, b ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            b.all.joinToString(" + ") { "${it + 1}번" },
+                            Modifier.weight(1f), color = Palette.bundle(i),
+                            fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+                        )
+                        SmallButton("해제") {
+                            val head = b.all.toSet()
+                            model.update { d -> d.copy(bundles = d.bundles.filter { it.all.none(head::contains) }) }
+                        }
                     }
                 }
             }

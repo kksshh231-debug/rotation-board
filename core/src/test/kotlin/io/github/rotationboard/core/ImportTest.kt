@@ -47,7 +47,7 @@ class ImportTest {
             logs = listOf(StartLog("2026-01-05", "08:00", "첫 시작")),
         )
         assertEquals(data, V3Codec.import(V3Codec.export(data), AppData()))
-        val ui = data.copy(foldSequence = true, openRows = setOf("a"))
+        val ui = data.copy(foldSequence = true, openRows = setOf("a"), openDayRot = true)
         assertEquals(ui, V3Codec.decodeState(V3Codec.encodeState(ui)))
     }
 

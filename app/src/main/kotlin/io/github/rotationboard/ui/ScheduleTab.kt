@@ -28,6 +28,8 @@ fun ScheduleTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
     var todayOnly by rememberSaveable { mutableStateOf(false) }
     val active = data.rows.filter { RotationEngine.isRowActiveToday(it, date) }
 
+    DayRotCard(model, data, RotationEngine.autoOffset(data.dayRot, date))
+
     Section {
         SectionTitle("작업 시간")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -62,7 +64,6 @@ fun ScheduleTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
         }
     }
 
-    DayRotCard(model, data, RotationEngine.autoOffset(data.dayRot, date))
     BackupCard(model)
 }
 
@@ -159,19 +160,42 @@ private fun describeDays(days: List<Int>) = when {
 @Composable
 private fun DayRotCard(model: AppViewModel, data: AppData, offset: Int) {
     val rot = data.dayRot
+    val open = data.openDayRot
     Section {
-        SectionTitle("일자 이동")
-        CheckRow("운영일이 지날 때마다 자동 +1", rot.enabled) { v ->
-            model.update { it.copy(dayRot = it.dayRot.copy(enabled = v)) }
-        }
-        if (rot.enabled) {
-            DateButton(rot.baseDate, "기준일 선택", Modifier.fillMaxWidth()) { v ->
-                if (v.isNotEmpty()) model.update { it.copy(dayRot = it.dayRot.copy(baseDate = v)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle("일자 이동", Modifier.weight(1f))
+            SmallButton(if (open) "접기 ▲" else "펼침 ▼") {
+                model.update { it.copy(openDayRot = !it.openDayRot) }
             }
-            Hint("운영 요일 (선택이 없으면 월~토)")
-            DayPills(rot.days) { v -> model.update { it.copy(dayRot = it.dayRot.copy(days = v)) } }
-            Hint("기준일부터 오늘까지 일자 보정: $offset")
         }
+        Hint(
+            "자동 +1 ${if (rot.enabled) "ON" else "OFF"} · 기준일 ${rot.baseDate} · " +
+                "${describeOperatingDays(rot.days)} · 보정 ${if (offset > 0) "+$offset" else "$offset"}",
+        )
+        if (open) {
+            CheckRow("운영일이 지날 때마다 자동 +1", rot.enabled) { v ->
+                model.update { it.copy(dayRot = it.dayRot.copy(enabled = v)) }
+            }
+            if (rot.enabled) {
+                DateButton(rot.baseDate, "기준일 선택", Modifier.fillMaxWidth()) { v ->
+                    if (v.isNotEmpty()) model.update { it.copy(dayRot = it.dayRot.copy(baseDate = v)) }
+                }
+                Hint("운영 요일 (선택이 없으면 월~토)")
+                DayPills(rot.days) { v -> model.update { it.copy(dayRot = it.dayRot.copy(days = v)) } }
+            }
+        }
+    }
+}
+
+/** 선택이 없으면 엔진 기본값(월~토). 3일 이상 이어지면 범위로 줄인다. */
+private fun describeOperatingDays(days: List<Int>): String {
+    if (days.isEmpty()) return "월~토"
+    if (days.size == 7) return "매일"
+    val first = days.first()
+    return if (days.size >= 3 && days.last() - first == days.size - 1) {
+        "${DAY_LABELS[first - 1]}~${DAY_LABELS[days.last() - 1]}"
+    } else {
+        days.joinToString("·") { DAY_LABELS[it - 1] }
     }
 }
 
