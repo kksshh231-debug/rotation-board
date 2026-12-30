@@ -185,4 +185,14 @@ class ImportTest {
             assertEquals(a, settings("""{}""", a))
         }
     }
+
+    @Test fun themeDefaultsToDarkAndSurvivesRoundTrip() {
+        assertEquals(AppTheme.DARK, ui("""{"lastTab":1}""").theme)
+        assertEquals(AppTheme.DARK, ui("""{"theme":"SEPIA"}""").theme)
+        assertEquals(AppTheme.DARK, V3Codec.import("""{"v3_sched_rows":[]}""", AppData()).theme)
+        AppTheme.entries.forEach { theme ->
+            assertEquals(theme, V3Codec.import(V3Codec.export(AppData(theme = theme)), AppData()).theme)
+            assertEquals(theme, ui("""{}""", AppData(theme = theme)).theme)
+        }
+    }
 }

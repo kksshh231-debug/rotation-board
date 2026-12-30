@@ -43,6 +43,7 @@ import io.github.rotationboard.core.AlarmPlanner
 import io.github.rotationboard.core.AlarmPopupStyle
 import io.github.rotationboard.core.AlarmSettings
 import io.github.rotationboard.core.AppData
+import io.github.rotationboard.core.AppTheme
 import io.github.rotationboard.core.PillColor
 import io.github.rotationboard.core.formatTime
 import java.time.LocalDateTime
@@ -90,6 +91,12 @@ private fun outputTitle(output: AlarmOutput) = when (output) {
     AlarmOutput.SPEAKER -> "휴대폰만"
 }
 
+private fun themeTitle(theme: AppTheme) = when (theme) {
+    AppTheme.SYSTEM -> "시스템 설정"
+    AppTheme.DARK -> "다크"
+    AppTheme.LIGHT -> "라이트"
+}
+
 private data class Permissions(val notify: Boolean, val exact: Boolean, val fullScreen: Boolean, val overlay: Boolean)
 
 private fun permissions(context: Context) = Permissions(
@@ -101,6 +108,12 @@ private fun permissions(context: Context) = Permissions(
 
 @Composable
 fun SettingsTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
+    Section {
+        SectionTitle("화면 테마")
+        LabeledDropdown("테마", themeTitle(data.theme), AppTheme.entries, ::themeTitle) { v ->
+            model.update { it.copy(theme = v) }
+        }
+    }
     AlarmSection(model, data, now)
     BackupSection(model)
 }

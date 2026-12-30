@@ -40,23 +40,67 @@ import io.github.rotationboard.core.parseMinutes
 import io.github.rotationboard.core.formatTime
 import java.time.LocalDate
 
-object Palette {
-    val bg = Color(0xFF0F1419)
-    val surface = Color(0xFF171E26)
-    val surface2 = Color(0xFF1F2833)
-    val line = Color(0xFF2B3746)
-    val ink = Color(0xFFEEF3F8)
-    val muted = Color(0xFF8FA0B2)
-    val rh = Color(0xFF3B82F6)
-    val lh = Color(0xFF14B8A6)
-    val ok = Color(0xFF22C55E)
-    val warn = Color(0xFFF59E0B)
-    val star = Color(0xFFFACC15)
-    private val bundles = listOf(
-        Color(0xFFD8B4FE), Color(0xFFF9A8D4), Color(0xFF7DD3FC), Color(0xFF6EE7B7), Color(0xFFFCD34D),
-    )
+class ThemeColors(
+    val bg: Color,
+    val surface: Color,
+    val surface2: Color,
+    val line: Color,
+    val outline: Color,
+    val ink: Color,
+    val muted: Color,
+    val rh: Color,
+    val lh: Color,
+    val ok: Color,
+    val warn: Color,
+    val star: Color,
+    val info: Color,
+    val selected: Color,
+    val bundles: List<Color>,
+)
 
-    fun bundle(index: Int) = bundles[index % bundles.size]
+val DarkColors = ThemeColors(
+    bg = Color(0xFF0F1419), surface = Color(0xFF171E26), surface2 = Color(0xFF1F2833),
+    line = Color(0xFF2B3746), outline = Color(0xFF4A5A6E), ink = Color(0xFFEEF3F8), muted = Color(0xFF8FA0B2),
+    rh = Color(0xFF3B82F6), lh = Color(0xFF14B8A6), ok = Color(0xFF22C55E), warn = Color(0xFFF59E0B),
+    star = Color(0xFFFACC15), info = Color(0xFF93C5FD), selected = Color(0xFF263B5A),
+    bundles = listOf(
+        Color(0xFFD8B4FE), Color(0xFFF9A8D4), Color(0xFF7DD3FC), Color(0xFF6EE7B7), Color(0xFFFCD34D),
+    ),
+)
+
+val LightColors = ThemeColors(
+    bg = Color(0xFFF4F6F9), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFEBF0F5),
+    line = Color(0xFFD0D9E3), outline = Color(0xFF8494A7), ink = Color(0xFF111827), muted = Color(0xFF5B6B7C),
+    rh = Color(0xFF1D4ED8), lh = Color(0xFF0F766E), ok = Color(0xFF15803D), warn = Color(0xFFB45309),
+    star = Color(0xFFD97706), info = Color(0xFF1D4ED8), selected = Color(0xFFDBEAFE),
+    bundles = listOf(
+        Color(0xFF7E22CE), Color(0xFFBE185D), Color(0xFF0369A1), Color(0xFF047857), Color(0xFFB45309),
+    ),
+)
+
+private val LocalThemeColors = staticCompositionLocalOf { DarkColors }
+
+/** 현재 테마의 색. 테마를 바꾸면 화면이 바로 다시 그려진다. */
+object Palette {
+    private val colors: ThemeColors
+        @Composable @ReadOnlyComposable get() = LocalThemeColors.current
+
+    val bg: Color @Composable @ReadOnlyComposable get() = colors.bg
+    val surface: Color @Composable @ReadOnlyComposable get() = colors.surface
+    val surface2: Color @Composable @ReadOnlyComposable get() = colors.surface2
+    val line: Color @Composable @ReadOnlyComposable get() = colors.line
+    val ink: Color @Composable @ReadOnlyComposable get() = colors.ink
+    val muted: Color @Composable @ReadOnlyComposable get() = colors.muted
+    val rh: Color @Composable @ReadOnlyComposable get() = colors.rh
+    val lh: Color @Composable @ReadOnlyComposable get() = colors.lh
+    val ok: Color @Composable @ReadOnlyComposable get() = colors.ok
+    val warn: Color @Composable @ReadOnlyComposable get() = colors.warn
+    val star: Color @Composable @ReadOnlyComposable get() = colors.star
+    val info: Color @Composable @ReadOnlyComposable get() = colors.info
+    val outline: Color @Composable @ReadOnlyComposable get() = colors.outline
+
+    @Composable @ReadOnlyComposable
+    fun bundle(index: Int): Color = colors.bundles[index % colors.bundles.size]
 }
 
 val DAY_LABELS = listOf("월", "화", "수", "목", "금", "토", "일")
@@ -68,17 +112,19 @@ fun <T> stateListSaver() = listSaver<SnapshotStateList<T>, T>(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppTheme(content: @Composable () -> Unit) {
+fun RotationTheme(dark: Boolean, content: @Composable () -> Unit) {
+    val c = if (dark) DarkColors else LightColors
+    val base = if (dark) darkColorScheme() else lightColorScheme()
     MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Palette.rh, onPrimary = Color.White,
-            secondaryContainer = Color(0xFF263B5A), onSecondaryContainer = Color.White,
-            background = Palette.bg, onBackground = Palette.ink,
-            surface = Palette.bg, onSurface = Palette.ink,
-            surfaceVariant = Palette.surface2, onSurfaceVariant = Palette.muted,
-            surfaceContainer = Palette.surface, surfaceContainerLow = Palette.surface,
-            surfaceContainerHigh = Palette.surface2, surfaceContainerHighest = Palette.surface2,
-            outline = Color(0xFF4A5A6E), outlineVariant = Palette.line,
+        colorScheme = base.copy(
+            primary = c.rh, onPrimary = Color.White,
+            secondaryContainer = c.selected, onSecondaryContainer = c.ink,
+            background = c.bg, onBackground = c.ink,
+            surface = c.bg, onSurface = c.ink,
+            surfaceVariant = c.surface2, onSurfaceVariant = c.muted,
+            surfaceContainer = c.surface, surfaceContainerLow = c.surface,
+            surfaceContainerHigh = c.surface2, surfaceContainerHighest = c.surface2,
+            outline = c.outline, outlineVariant = c.line,
         ),
         // 본문 기본 줄 높이(24sp)가 모든 작은 글자에 적용되지 않게 한다.
         typography = Typography().let {
@@ -86,7 +132,11 @@ fun AppTheme(content: @Composable () -> Unit) {
         },
     ) {
         // 버튼·체크박스 둘레의 48dp 강제 여백을 없앤다.
-        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified, content = content)
+        CompositionLocalProvider(
+            LocalThemeColors provides c,
+            LocalMinimumInteractiveComponentSize provides Dp.Unspecified,
+            content = content,
+        )
     }
 }
 
@@ -229,7 +279,7 @@ fun CompactField(
             decorationBox = { inner ->
                 Box(
                     Modifier.heightIn(min = 36.dp)
-                        .border(1.dp, if (focused) Palette.rh else Color(0xFF4A5A6E), RoundedCornerShape(8.dp))
+                        .border(1.dp, if (focused) Palette.rh else Palette.outline, RoundedCornerShape(8.dp))
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {

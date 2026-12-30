@@ -16,7 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.rotationboard.ui.AppTheme
+import io.github.rotationboard.ui.ThemedScreen
+import io.github.rotationboard.ui.cachedTheme
 import kotlinx.coroutines.delay
 
 /** 전체화면 알람 (상단 간편 알림을 끈 경우) */
@@ -37,7 +38,7 @@ class AlarmActivity : ComponentActivity() {
         val snooze = intent.getIntExtra(EXTRA_SNOOZE, 0)
         AlarmNotifier.closeScreen = ::finish
         setContent {
-            AppTheme {
+            ThemedScreen(this, cachedTheme(this)) {
                 BackHandler { dismiss() }
                 if (duration > 0) {
                     LaunchedEffect(Unit) {

@@ -107,6 +107,9 @@ data class AlarmSettings(
     val headsUpOnly: Boolean get() = popupStyle != AlarmPopupStyle.FULL_SCREEN
 }
 
+/** 화면 테마 */
+enum class AppTheme { SYSTEM, DARK, LIGHT }
+
 data class AppData(
     val meta: Meta = Meta(),
     val offSlots: Set<Int> = emptySet(),
@@ -125,6 +128,7 @@ data class AppData(
     /** 작업 시간 탭에서 '오늘 적용만' 선택 */
     val schedTodayOnly: Boolean = false,
     val alarmSettings: AlarmSettings = AlarmSettings(),
+    val theme: AppTheme = AppTheme.DARK,
 ) {
     fun worker(id: Int): Worker = workers[id] ?: Worker(defaultName(id))
 

@@ -291,7 +291,7 @@ private fun SequenceCard(
                 model.toast(if (values.isEmpty()) "기본 순서로 돌아갔어요" else "지정 작업순서를 적용했어요")
             }
         }
-        Text(sequenceStatus(snap), color = Color(0xFF93C5FD), fontSize = 12.sp)
+        Text(sequenceStatus(snap), color = Palette.info, fontSize = 12.sp)
         HorizontalDivider(color = Palette.line)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ChoiceButton("일반 / OFF 모드", !bundleMode, Modifier.weight(1f)) { onMode(false) }
