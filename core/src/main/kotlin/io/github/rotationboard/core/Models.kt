@@ -96,6 +96,8 @@ data class AlarmSettings(
     val snoozeMinutes: Int = 0,
     /** 점점 커지게(초). 0=처음부터 최대 */
     val fadeInSec: Int = 0,
+    /** 울리는 동안 이어폰 버튼 2번으로 끄기 */
+    val headsetDoubleTapDismiss: Boolean = false,
 ) {
     /** 예전 백업과의 호환용. 전체화면이 아니면 true */
     val headsUpOnly: Boolean get() = popupStyle != AlarmPopupStyle.FULL_SCREEN
@@ -113,7 +115,11 @@ data class AppData(
     val foldWorkerTop: Boolean = false,
     val openRows: Set<String> = emptySet(),
     /** 일자 이동 카드는 기본 접힘 */
-    val openDayRot: Boolean = false,
+    val foldDayRot: Boolean = true,
+    /** 마지막에 보던 하단 탭 (0~3) */
+    val lastTab: Int = 0,
+    /** 작업 시간 탭에서 '오늘 적용만' 선택 */
+    val schedTodayOnly: Boolean = false,
     val alarmSettings: AlarmSettings = AlarmSettings(),
 ) {
     fun worker(id: Int): Worker = workers[id] ?: Worker(defaultName(id))

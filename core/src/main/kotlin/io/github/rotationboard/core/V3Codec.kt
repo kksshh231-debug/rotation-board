@@ -71,11 +71,16 @@ object V3Codec {
             put("soundUri", a.soundUri)
             put("snoozeMinutes", a.snoozeMinutes)
             put("fadeInSec", a.fadeInSec)
+            put("headsetDoubleTapDismiss", a.headsetDoubleTapDismiss)
         }
         putJsonObject("app_ui") {
             put("foldSequence", d.foldSequence)
             put("foldWorkerTop", d.foldWorkerTop)
-            put("openDayRot", d.openDayRot)
+            put("foldDayRot", d.foldDayRot)
+            // 이전 버전 앱이 읽는 키
+            put("openDayRot", !d.foldDayRot)
+            put("lastTab", d.lastTab)
+            put("schedTodayOnly", d.schedTodayOnly)
             putJsonArray("openRows") { d.openRows.forEach { add(it) } }
         }
         d.workers.toSortedMap().forEach { (id, w) ->
@@ -203,6 +208,7 @@ object V3Codec {
                     snoozeMinutes = o.int("snoozeMinutes", c.snoozeMinutes).coerceIn(0, 60),
                     fadeInSec = o.int("fadeInSec", c.fadeInSec).coerceIn(0, 300),
                     ringWhileInUse = o.bool("ringWhileInUse", c.ringWhileInUse),
+                    headsetDoubleTapDismiss = o.bool("headsetDoubleTapDismiss", c.headsetDoubleTapDismiss),
                 ),
             )
         }
@@ -211,7 +217,9 @@ object V3Codec {
             out = out.copy(
                 foldSequence = o.bool("foldSequence", current.foldSequence),
                 foldWorkerTop = o.bool("foldWorkerTop", current.foldWorkerTop),
-                openDayRot = o.bool("openDayRot", current.openDayRot),
+                foldDayRot = o.bool("foldDayRot", !o.bool("openDayRot", !current.foldDayRot)),
+                lastTab = o.int("lastTab", current.lastTab).coerceIn(0, 3),
+                schedTodayOnly = o.bool("schedTodayOnly", current.schedTodayOnly),
                 openRows = (o["openRows"] as? JsonArray)?.mapNotNull { it.str() }?.toSet() ?: current.openRows,
             )
         }

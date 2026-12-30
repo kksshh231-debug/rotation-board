@@ -2,6 +2,7 @@ package io.github.rotationboard.alarm
 
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -67,6 +68,10 @@ class AlarmActivity : ComponentActivity() {
             }
         }
     }
+
+    /** 유선 이어폰 버튼은 앞에 있는 화면으로 먼저 온다. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        HeadsetButtons.onKey(applicationContext, event) || super.dispatchKeyEvent(event)
 
     override fun onDestroy() {
         AlarmNotifier.closeScreen = null

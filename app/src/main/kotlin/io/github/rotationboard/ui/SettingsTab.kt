@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,7 +23,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -144,11 +145,11 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
             if (v == 0) AlarmScheduler.cancelSnooze(context)
         }
         LabeledDropdown(
-            "점점 커지게", fadeTitle(settings.fadeInSec), FADES, ::fadeTitle, width = 190.dp,
+            "점점 커지게", fadeTitle(settings.fadeInSec), FADES, ::fadeTitle,
         ) { v -> edit { it.copy(fadeInSec = v) } }
         if (!withSound) Hint("알람음과 점점 커지게는 ‘소리+진동’에서만 적용됩니다.")
         LabeledDropdown(
-            "팝업 크기", styleTitle(settings.popupStyle), AlarmPopupStyle.entries, ::styleTitle, width = 190.dp,
+            "팝업 크기", styleTitle(settings.popupStyle), AlarmPopupStyle.entries, ::styleTitle,
         ) { v -> edit { it.copy(popupStyle = v) } }
         val pill = settings.popupStyle == AlarmPopupStyle.PILL
         PillColorRow(settings.pillColor, enabled = pill) { v -> edit { it.copy(pillColor = v) } }
@@ -161,6 +162,13 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
         SwitchRow(
             "휴대폰 사용 중 알림", "끄면 화면이 켜져 잠금해제된 동안에는 울리지 않습니다.", settings.ringWhileInUse,
         ) { v -> edit { it.copy(ringWhileInUse = v) } }
+
+        SwitchRow(
+            "이어폰 버튼 2번으로 알람 종료",
+            "다른 앱이 버튼을 먼저 받으면 안 될 수 있습니다." +
+                if (settings.mode == AlarmMode.SILENT) " 무음 알림에는 적용되지 않습니다." else "",
+            settings.headsetDoubleTapDismiss,
+        ) { v -> edit { it.copy(headsetDoubleTapDismiss = v) } }
 
         HorizontalDivider(color = Palette.line)
         val status = buildList {
@@ -229,18 +237,53 @@ private fun SwitchRow(title: String, description: String?, checked: Boolean, onC
     }
 }
 
+/** 선택 상자가 있는 행. 모든 행이 같은 비율이라 상자의 양 끝이 맞는다. */
+@Composable
+private fun SelectRow(title: String, modifier: Modifier = Modifier, box: @Composable () -> Unit) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(0.44f).padding(end = 6.dp), fontSize = 13.sp)
+        Box(Modifier.weight(0.56f)) { box() }
+    }
+}
+
+/** 한 줄 상자. 좁거나 글꼴이 크면 글자를 줄이고, 그래도 넘치면 말줄임한다. */
+@Composable
+private fun SelectBox(text: String, enabled: Boolean = true, dot: PillColor? = null, onClick: () -> Unit) {
+    var size by remember(text) { mutableFloatStateOf(12f) }
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp),
+        shape = RoundedCornerShape(8.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+    ) {
+        if (dot != null) {
+            ColorDot(dot)
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            "$text ▾", fontSize = size.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (size > 9f && (it.hasVisualOverflow || it.isLineEllipsized(0))) size -= 1f },
+        )
+    }
+}
+
 @Composable
 private fun <T> LabeledDropdown(
     title: String,
     selected: String,
     options: List<T>,
     label: (T) -> String,
-    width: Dp = 150.dp,
     onSelect: (T) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), fontSize = 13.sp)
-        Dropdown(selected, options, label, Modifier.width(width), onSelect)
+    var open by remember { mutableStateOf(false) }
+    SelectRow(title) {
+        SelectBox(selected) { open = true }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(text = { Text(label(option)) }, onClick = { open = false; onSelect(option) })
+            }
+        }
     }
 }
 
@@ -263,9 +306,8 @@ private fun SoundRow(model: AppViewModel, uri: String, onPick: (String) -> Unit)
             onPick(if (picked == null || picked == default) "" else picked.toString())
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("알람음", Modifier.weight(1f), fontSize = 13.sp)
-        SmallButton(if (name.length > 16) name.take(15) + "…" else name, Modifier.width(190.dp)) {
+    SelectRow("알람음") {
+        SelectBox(name) {
             val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
                 .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
@@ -283,20 +325,15 @@ private fun SoundRow(model: AppViewModel, uri: String, onPick: (String) -> Unit)
 @Composable
 private fun PillColorRow(selected: PillColor, enabled: Boolean, onSelect: (PillColor) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Row(Modifier.alpha(if (enabled) 1f else 0.4f), verticalAlignment = Alignment.CenterVertically) {
-        Text("알약 표시 색상", Modifier.weight(1f), fontSize = 13.sp)
-        ColorDot(selected)
-        Spacer(Modifier.width(8.dp))
-        Box(Modifier.width(150.dp)) {
-            SmallButton("${colorTitle(selected)} ▾", Modifier.fillMaxWidth(), enabled) { open = true }
-            DropdownMenu(open && enabled, onDismissRequest = { open = false }) {
-                PillColor.entries.forEach { color ->
-                    DropdownMenuItem(
-                        text = { Text(colorTitle(color)) },
-                        leadingIcon = { ColorDot(color) },
-                        onClick = { open = false; onSelect(color) },
-                    )
-                }
+    SelectRow("알약 표시 색상", Modifier.alpha(if (enabled) 1f else 0.4f)) {
+        SelectBox(colorTitle(selected), enabled, dot = selected) { open = true }
+        DropdownMenu(open && enabled, onDismissRequest = { open = false }) {
+            PillColor.entries.forEach { color ->
+                DropdownMenuItem(
+                    text = { Text(colorTitle(color)) },
+                    leadingIcon = { ColorDot(color) },
+                    onClick = { open = false; onSelect(color) },
+                )
             }
         }
     }

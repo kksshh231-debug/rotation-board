@@ -47,7 +47,7 @@ class ImportTest {
             logs = listOf(StartLog("2026-01-05", "08:00", "첫 시작")),
         )
         assertEquals(data, V3Codec.import(V3Codec.export(data), AppData()))
-        val ui = data.copy(foldSequence = true, openRows = setOf("a"), openDayRot = true)
+        val ui = data.copy(foldSequence = true, openRows = setOf("a"), foldDayRot = false)
         assertEquals(ui, V3Codec.decodeState(V3Codec.encodeState(ui)))
     }
 
@@ -98,9 +98,11 @@ class ImportTest {
             meta = Meta(rhCount = 2, lhCount = 2, myWorkerId = 3),
             rows = listOf(ScheduleRow("a", "08:00", "09:00", alarm = false)),
             alarmSettings = AlarmSettings(true, 10, AlarmMode.VIBRATE, 30, false, AlarmPopupStyle.PILL, PillColor.AMBER,
-                "content://media/internal/audio/media/12", 5, 30),
+                "content://media/internal/audio/media/12", 5, 30, true),
             foldWorkerTop = true,
-            openDayRot = true,
+            foldDayRot = false,
+            lastTab = 3,
+            schedTodayOnly = true,
             openRows = setOf("a"),
         )
         val json = V3Codec.export(data)
@@ -151,5 +153,26 @@ class ImportTest {
         assertEquals(0, old.fadeInSec)
         assertEquals(a, settings("""{}""", a))
         assertEquals("", settings("""{"soundUri":""}""", a).soundUri)
+    }
+
+    private fun ui(json: String, current: AppData = AppData()) = V3Codec.import("""{"app_ui":$json}""", current)
+
+    @Test fun oldUiStateKeysStillLoad() {
+        assertEquals(false, ui("""{"openDayRot":true}""").foldDayRot)
+        assertEquals(true, ui("""{"openDayRot":false}""", AppData(foldDayRot = false)).foldDayRot)
+        val current = AppData(lastTab = 2, schedTodayOnly = true, foldDayRot = false)
+        val kept = ui("""{}""", current)
+        assertEquals(current, kept)
+        val fresh = ui("""{"foldSequence":false}""")
+        assertEquals(0, fresh.lastTab)
+        assertEquals(false, fresh.schedTodayOnly)
+        assertEquals(true, fresh.foldDayRot)
+        assertEquals(3, ui("""{"lastTab":9}""").lastTab)
+    }
+
+    @Test fun headsetDismissDefaultsOffAndSurvivesRoundTrip() {
+        assertEquals(false, settings("""{"enabled":true}""").headsetDoubleTapDismiss)
+        val a = AlarmSettings(headsetDoubleTapDismiss = true)
+        assertEquals(a, V3Codec.import(V3Codec.export(AppData(alarmSettings = a)), AppData()).alarmSettings)
     }
 }

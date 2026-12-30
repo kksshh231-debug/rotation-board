@@ -34,6 +34,7 @@ object AlarmNotifier {
 
     /** 알림·소리·진동·알약 바·전체화면을 함께 닫는다. */
     fun cancel(context: Context) {
+        HeadsetButtons.stop()
         AlarmPillOverlay.hide()
         AlarmSoundService.stop(context)
         context.getSystemService(NotificationManager::class.java).cancel(ID)
@@ -80,6 +81,11 @@ object AlarmNotifier {
     fun show(context: Context, settings: AlarmSettings, text: String) {
         if (!hasPermission(context)) return
         AlarmPillOverlay.hide()
+        HeadsetButtons.stop()
+        // 무음 알림은 울리지 않으므로 음악 조작을 가로채지 않는다.
+        if (settings.headsetDoubleTapDismiss && settings.mode != AlarmMode.SILENT) {
+            HeadsetButtons.start(context, settings.durationSec)
+        }
         // 알약 바를 띄울 수 없으면(권한 없음·잠금 화면) 상단 배너로 알린다.
         val pill = settings.popupStyle == AlarmPopupStyle.PILL && AlarmPillOverlay.canShow(context) &&
             AlarmPillOverlay.show(context, text, settings)

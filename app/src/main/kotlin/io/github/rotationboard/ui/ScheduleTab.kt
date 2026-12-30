@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -23,7 +22,7 @@ import java.util.UUID
 fun ScheduleTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
     val sched = remember(data, now) { RotationEngine.schedule(data.rows, now) }
     val date = sched.workDate
-    var todayOnly by rememberSaveable { mutableStateOf(false) }
+    val todayOnly = data.schedTodayOnly
     val active = data.rows.filter { RotationEngine.isRowActiveToday(it, date) }
 
     DayRotCard(model, data, RotationEngine.autoOffset(data.dayRot, date))
@@ -31,8 +30,8 @@ fun ScheduleTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
     Section {
         SectionTitle("작업 시간")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceButton("전체 보기", !todayOnly, Modifier.weight(1f)) { todayOnly = false }
-            ChoiceButton("오늘 적용만", todayOnly, Modifier.weight(1f)) { todayOnly = true }
+            ChoiceButton("전체 보기", !todayOnly, Modifier.weight(1f)) { model.update { it.copy(schedTodayOnly = false) } }
+            ChoiceButton("오늘 적용만", todayOnly, Modifier.weight(1f)) { model.update { it.copy(schedTodayOnly = true) } }
         }
         Hint("전체 ${data.rows.size}구간 · 오늘 적용 ${active.size}구간 · 교대 +1 ${active.count { it.rot }}회")
     }
@@ -161,12 +160,12 @@ private fun describeDays(days: List<Int>) = when {
 @Composable
 private fun DayRotCard(model: AppViewModel, data: AppData, offset: Int) {
     val rot = data.dayRot
-    val open = data.openDayRot
+    val open = !data.foldDayRot
     Section {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle("일자 이동", Modifier.weight(1f))
             SmallButton(if (open) "접기 ▲" else "펼침 ▼") {
-                model.update { it.copy(openDayRot = !it.openDayRot) }
+                model.update { it.copy(foldDayRot = !it.foldDayRot) }
             }
         }
         Hint(

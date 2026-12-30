@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,7 +30,8 @@ fun AppRoot(model: AppViewModel) {
     val data by model.data.collectAsStateWithLifecycle()
     val importText by model.importText.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    // 마지막에 보던 탭은 저장해 두고 다시 연다.
+    val tab = data?.lastTab ?: 0
     val saved = rememberSaveableStateHolder()
     // 분이 바뀔 때만 다시 계산된다.
     val now by produceState(currentMinute()) {
@@ -46,7 +46,7 @@ fun AppRoot(model: AppViewModel) {
     }
 
     Scaffold(
-        bottomBar = { BottomTabs(tab) { tab = it } },
+        bottomBar = { BottomTabs(tab) { i -> model.update { it.copy(lastTab = i) } } },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             val current = data
