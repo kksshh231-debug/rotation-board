@@ -203,7 +203,11 @@ object RotationEngine {
     fun resolveSequence(data: AppData): Sequence {
         val meta = data.meta
         if (meta.customEnabled) {
-            val groups = meta.customGroups.map { parseSequence(it, meta.total) }.filter { it.valid }
+            // OFF 칸은 빈자리가 남지 않도록 순서에서 뺀다. '쉼' 은 남긴다.
+            fun List<SeqToken>.active() = filter { it.idx == null || it.idx !in data.offSlots }
+            val groups = meta.customGroups.map { parseSequence(it, meta.total) }
+                .map { SeqGroup(it.prefix.active(), it.cycle.active()) }
+                .filter { it.valid }
             if (groups.isNotEmpty()) return Sequence(true, groups)
         }
         // 묶음의 짝 칸도 순환에 남는다. 직접 끈 칸만 빠진다.

@@ -33,6 +33,8 @@ class AlarmActivity : ComponentActivity() {
         }
         val text = intent.getStringExtra(EXTRA_TEXT) ?: "교대 알람"
         val duration = intent.getIntExtra(EXTRA_DURATION, 0)
+        val snooze = intent.getIntExtra(EXTRA_SNOOZE, 0)
+        AlarmNotifier.closeScreen = ::finish
         setContent {
             AppTheme {
                 BackHandler { dismiss() }
@@ -53,10 +55,22 @@ class AlarmActivity : ComponentActivity() {
                         Button(onClick = ::dismiss, modifier = Modifier.fillMaxWidth().height(64.dp)) {
                             Text("끄기", fontSize = 20.sp)
                         }
+                        if (snooze > 0) {
+                            Spacer(Modifier.height(16.dp))
+                            OutlinedButton(
+                                onClick = { AlarmNotifier.snooze(this@AlarmActivity, text, snooze) },
+                                modifier = Modifier.fillMaxWidth().height(56.dp),
+                            ) { Text("${snooze}분 후 다시 알림", fontSize = 18.sp) }
+                        }
                     }
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        AlarmNotifier.closeScreen = null
+        super.onDestroy()
     }
 
     private fun dismiss() {
@@ -67,5 +81,6 @@ class AlarmActivity : ComponentActivity() {
     companion object {
         const val EXTRA_TEXT = "text"
         const val EXTRA_DURATION = "duration"
+        const val EXTRA_SNOOZE = "snooze"
     }
 }

@@ -97,7 +97,8 @@ class ImportTest {
         val data = AppData(
             meta = Meta(rhCount = 2, lhCount = 2, myWorkerId = 3),
             rows = listOf(ScheduleRow("a", "08:00", "09:00", alarm = false)),
-            alarmSettings = AlarmSettings(true, 10, AlarmMode.VIBRATE, 30, false, AlarmPopupStyle.PILL, PillColor.AMBER),
+            alarmSettings = AlarmSettings(true, 10, AlarmMode.VIBRATE, 30, false, AlarmPopupStyle.PILL, PillColor.AMBER,
+                "content://media/internal/audio/media/12", 5, 30),
             foldWorkerTop = true,
             openDayRot = true,
             openRows = setOf("a"),
@@ -139,5 +140,16 @@ class ImportTest {
         val json = V3Codec.export(AppData(alarmSettings = AlarmSettings(popupStyle = AlarmPopupStyle.FULL_SCREEN)))
         assertEquals(true, Regex(""""headsUpOnly":\s*false""").containsMatchIn(json))
         assertEquals(true, "\"popupStyle\"" in json && "\"pillColor\"" in json)
+    }
+
+    @Test fun soundSnoozeAndFadeSurviveRoundTripAndDefaultForOldJson() {
+        val a = AlarmSettings(soundUri = "content://media/internal/audio/media/7", snoozeMinutes = 10, fadeInSec = 60)
+        assertEquals(a, V3Codec.import(V3Codec.export(AppData(alarmSettings = a)), AppData()).alarmSettings)
+        val old = settings("""{"enabled":true,"headsUpOnly":true}""")
+        assertEquals("", old.soundUri)
+        assertEquals(0, old.snoozeMinutes)
+        assertEquals(0, old.fadeInSec)
+        assertEquals(a, settings("""{}""", a))
+        assertEquals("", settings("""{"soundUri":""}""", a).soundUri)
     }
 }

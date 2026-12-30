@@ -31,6 +31,16 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_DISMISS -> AlarmNotifier.cancel(context)
+            ACTION_SNOOZE -> AlarmNotifier.snooze(
+                context,
+                intent.getStringExtra(AlarmScheduler.EXTRA_TEXT) ?: "교대 알람",
+                intent.getIntExtra(AlarmScheduler.EXTRA_MINUTES, 5),
+            )
+            // 사용자가 미룬 알람이므로 '사용 중 알림' 설정과 무관하게 울린다.
+            AlarmScheduler.ACTION_SNOOZED -> {
+                val text = intent.getStringExtra(AlarmScheduler.EXTRA_TEXT) ?: "교대 알람"
+                withData(context) { app, data -> AlarmNotifier.show(app, data.alarmSettings, text) }
+            }
             // 테스트는 화면을 보고 누르므로 '사용 중 알림' 설정과 무관하게 울린다.
             AlarmScheduler.ACTION_TEST -> withData(context) { app, data ->
                 AlarmNotifier.show(app, data.alarmSettings, "테스트 알람")
@@ -48,6 +58,8 @@ class AlarmReceiver : BroadcastReceiver() {
         val planned = AlarmPlanner.next(data, at.minusSeconds(1))
         val muted = !data.alarmSettings.ringWhileInUse && isInUse(context)
         if (planned != null && planned.triggerAt == at && !muted) {
+            // 새 구간 알람이 이전의 다시 알림을 대신한다.
+            AlarmScheduler.cancelSnooze(context)
             AlarmNotifier.show(context, data.alarmSettings, AlarmPlanner.message(data, planned))
         }
         AlarmScheduler.reschedule(context, data, maxOf(LocalDateTime.now(), at))
@@ -59,5 +71,6 @@ class AlarmReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_DISMISS = "io.github.rotationboard.ALARM_DISMISS"
+        const val ACTION_SNOOZE = "io.github.rotationboard.ALARM_SNOOZE"
     }
 }

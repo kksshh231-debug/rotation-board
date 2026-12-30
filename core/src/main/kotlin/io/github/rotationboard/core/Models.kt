@@ -90,6 +90,12 @@ data class AlarmSettings(
     val ringWhileInUse: Boolean = true,
     val popupStyle: AlarmPopupStyle = AlarmPopupStyle.BANNER,
     val pillColor: PillColor = PillColor.SLATE,
+    /** 빈 문자열이면 기본 알람음 */
+    val soundUri: String = "",
+    /** 다시 알림(분). 0=사용 안 함 */
+    val snoozeMinutes: Int = 0,
+    /** 점점 커지게(초). 0=처음부터 최대 */
+    val fadeInSec: Int = 0,
 ) {
     /** 예전 백업과의 호환용. 전체화면이 아니면 true */
     val headsUpOnly: Boolean get() = popupStyle != AlarmPopupStyle.FULL_SCREEN

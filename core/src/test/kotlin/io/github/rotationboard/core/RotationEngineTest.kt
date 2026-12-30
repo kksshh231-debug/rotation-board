@@ -213,4 +213,37 @@ class RotationEngineTest {
         assertEquals(Phase.EMPTY, s.sched.phase)
         assertTrue(s.placement.slotToWorker.isEmpty())
     }
+
+    private fun custom(off: Set<Int>, vararg groups: String) =
+        data(5, 0).copy(meta = Meta(5, 0, customEnabled = true, customGroups = groups.toList()), offSlots = off)
+
+    @Test fun offSlotInCustomCycleLeavesNoGap() {
+        val d = custom(setOf(2), "1,2,3,4,5")
+        for (step in 0..7) {
+            val p = RotationEngine.place(d, step)
+            assertEquals("step $step", setOf(0, 1, 3, 4), p.slotToWorker.keys)
+            assertEquals(listOf(0, 1, 3, 4)[step % 4], p.slotOf(0))
+            assertTrue(p.standby.isEmpty())
+            assertEquals(listOf(2), p.off)
+        }
+    }
+
+    @Test fun offSlotInCustomPrefixIsRemoved() {
+        val d = custom(setOf(0), "1,2,3,4,5,3")
+        assertEquals(listOf("2"), RotationEngine.resolveSequence(d).groups.single().prefix.map { it.label })
+        for (step in 0..4) {
+            val p = RotationEngine.place(d, step)
+            assertEquals(setOf(1, 2, 3, 4), p.slotToWorker.keys)
+            assertEquals(1, p.slotOf(1))
+            assertEquals(listOf(2, 3, 4)[step % 3], p.slotOf(2))
+        }
+    }
+
+    @Test fun restTokenStaysWhenSlotsAreOff() {
+        val d = custom(setOf(1), "1,2,3,쉼")
+        assertEquals(listOf("1", "3", "쉼"), RotationEngine.resolveSequence(d).groups.single().cycle.map { it.label })
+        val p = RotationEngine.place(d, 1)
+        assertEquals(2, p.slotOf(0))
+        assertEquals(listOf(2), p.resting)
+    }
 }

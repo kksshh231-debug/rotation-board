@@ -68,6 +68,9 @@ object V3Codec {
             put("ringWhileInUse", a.ringWhileInUse)
             put("popupStyle", a.popupStyle.name)
             put("pillColor", a.pillColor.name)
+            put("soundUri", a.soundUri)
+            put("snoozeMinutes", a.snoozeMinutes)
+            put("fadeInSec", a.fadeInSec)
         }
         putJsonObject("app_ui") {
             put("foldSequence", d.foldSequence)
@@ -196,6 +199,9 @@ object V3Codec {
                         else if (o.bool("headsUpOnly", true)) AlarmPopupStyle.BANNER
                         else AlarmPopupStyle.FULL_SCREEN,
                     pillColor = PillColor.entries.firstOrNull { it.name == o.text("pillColor") } ?: c.pillColor,
+                    soundUri = if ("soundUri" in o) o.text("soundUri") else c.soundUri,
+                    snoozeMinutes = o.int("snoozeMinutes", c.snoozeMinutes).coerceIn(0, 60),
+                    fadeInSec = o.int("fadeInSec", c.fadeInSec).coerceIn(0, 300),
                     ringWhileInUse = o.bool("ringWhileInUse", c.ringWhileInUse),
                 ),
             )

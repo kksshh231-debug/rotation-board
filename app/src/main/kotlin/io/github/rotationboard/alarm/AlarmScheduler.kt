@@ -14,7 +14,10 @@ import java.time.ZoneId
 object AlarmScheduler {
     const val ACTION_FIRE = "io.github.rotationboard.ALARM_FIRE"
     const val ACTION_TEST = "io.github.rotationboard.ALARM_TEST"
+    const val ACTION_SNOOZED = "io.github.rotationboard.ALARM_SNOOZED"
     const val EXTRA_AT = "at"
+    const val EXTRA_TEXT = "text"
+    const val EXTRA_MINUTES = "minutes"
 
     fun canExact(context: Context): Boolean =
         Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
@@ -53,6 +56,22 @@ object AlarmScheduler {
 
     fun scheduleTest(context: Context) {
         set(context, System.currentTimeMillis() + 5_000, pending(context, ACTION_TEST, null))
+    }
+
+    /** [minutes] 분 뒤 한 번만 다시 울린다. 정기 알람 예약과는 별개다. */
+    fun snooze(context: Context, text: String, minutes: Int) {
+        set(context, System.currentTimeMillis() + minutes * 60_000L, snoozed(context, text))
+    }
+
+    fun cancelSnooze(context: Context) =
+        context.getSystemService(AlarmManager::class.java).cancel(snoozed(context, null))
+
+    private fun snoozed(context: Context, text: String?): PendingIntent {
+        val intent = Intent(context, AlarmReceiver::class.java).setAction(ACTION_SNOOZED)
+        if (text != null) intent.putExtra(EXTRA_TEXT, text)
+        return PendingIntent.getBroadcast(
+            context, 4, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     private fun set(context: Context, millis: Long, intent: PendingIntent) {

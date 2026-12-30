@@ -1,8 +1,10 @@
 package io.github.rotationboard.ui
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -67,6 +69,12 @@ private fun colorTitle(color: PillColor) = when (color) {
     PillColor.AMBER -> "앰버"
 }
 
+private val SNOOZES = listOf(0, 3, 5, 10)
+private val FADES = listOf(0, 15, 30, 60)
+
+private fun snoozeTitle(min: Int) = if (min == 0) "끄기" else "${min}분"
+private fun fadeTitle(sec: Int) = if (sec == 0) "끄기 (처음부터 최대)" else "${sec}초"
+
 private data class Permissions(val notify: Boolean, val exact: Boolean, val fullScreen: Boolean, val overlay: Boolean)
 
 private fun permissions(context: Context) = Permissions(
@@ -118,7 +126,7 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
         SectionTitle("교대 알람")
         SwitchRow("알람 사용", null, settings.enabled) { on ->
             edit { it.copy(enabled = on) }
-            if (on) requestNotifications()
+            if (on) requestNotifications() else AlarmScheduler.cancelSnooze(context)
         }
         LabeledDropdown("미리알림", leadTitle(settings.leadMinutes), LEADS, ::leadTitle) { v ->
             edit { it.copy(leadMinutes = v) }
@@ -129,6 +137,16 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
         LabeledDropdown("울림 시간", durationTitle(settings.durationSec), DURATIONS, ::durationTitle) { v ->
             edit { it.copy(durationSec = v) }
         }
+        val withSound = settings.mode == AlarmMode.SOUND_VIBRATE
+        SoundRow(model, settings.soundUri) { v -> edit { it.copy(soundUri = v) } }
+        LabeledDropdown("다시 알림(스누즈)", snoozeTitle(settings.snoozeMinutes), SNOOZES, ::snoozeTitle) { v ->
+            edit { it.copy(snoozeMinutes = v) }
+            if (v == 0) AlarmScheduler.cancelSnooze(context)
+        }
+        LabeledDropdown(
+            "점점 커지게", fadeTitle(settings.fadeInSec), FADES, ::fadeTitle, width = 190.dp,
+        ) { v -> edit { it.copy(fadeInSec = v) } }
+        if (!withSound) Hint("알람음과 점점 커지게는 ‘소리+진동’에서만 적용됩니다.")
         LabeledDropdown(
             "팝업 크기", styleTitle(settings.popupStyle), AlarmPopupStyle.entries, ::styleTitle, width = 190.dp,
         ) { v -> edit { it.copy(popupStyle = v) } }
@@ -223,6 +241,42 @@ private fun <T> LabeledDropdown(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), fontSize = 13.sp)
         Dropdown(selected, options, label, Modifier.width(width), onSelect)
+    }
+}
+
+@Composable
+private fun SoundRow(model: AppViewModel, uri: String, onPick: (String) -> Unit) {
+    val context = LocalContext.current
+    val default = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+    val name = remember(uri) {
+        if (uri.isBlank()) {
+            "기본 알람음"
+        } else {
+            runCatching { RingtoneManager.getRingtone(context, Uri.parse(uri))?.getTitle(context) }
+                .getOrNull() ?: "알 수 없는 알람음"
+        }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            @Suppress("DEPRECATION")
+            val picked = result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            onPick(if (picked == null || picked == default) "" else picked.toString())
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("알람음", Modifier.weight(1f), fontSize = 13.sp)
+        SmallButton(if (name.length > 16) name.take(15) + "…" else name, Modifier.width(190.dp)) {
+            val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                .putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, default)
+                .putExtra(
+                    RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                    if (uri.isBlank()) default else Uri.parse(uri),
+                )
+            runCatching { picker.launch(intent) }.onFailure { model.toast("알람음 선택기를 열 수 없어요") }
+        }
     }
 }
 

@@ -16,6 +16,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import io.github.rotationboard.core.AlarmSettings
 import io.github.rotationboard.core.PillColor
 
 val PillColor.argb: Long
@@ -40,8 +41,10 @@ object AlarmPillOverlay {
             !context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
     /** 띄우지 못하면 false */
-    fun show(context: Context, text: String, color: PillColor, durationSec: Int): Boolean {
+    fun show(context: Context, text: String, settings: AlarmSettings): Boolean {
         hide()
+        val snooze = settings.snoozeMinutes
+        val durationSec = settings.durationSec
         val app = context.applicationContext
         val metrics = app.resources.displayMetrics
         fun dp(value: Int) = (value * metrics.density).toInt()
@@ -59,15 +62,25 @@ object AlarmPillOverlay {
             setPadding(dp(18), dp(6), dp(12), dp(6))
             background = GradientDrawable().apply {
                 cornerRadius = dp(100).toFloat()
-                setColor(color.argb.toInt())
+                setColor(settings.pillColor.argb.toInt())
             }
             elevation = dp(6).toFloat()
             contentDescription = "$text, 눌러서 알람 끄기"
             addView(label(text, 15f).apply {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
-                maxWidth = metrics.widthPixels - dp(110)
+                maxWidth = metrics.widthPixels - dp(if (snooze > 0) 180 else 110)
             })
+            if (snooze > 0) {
+                addView(label("${snooze}분 후", 13f).apply {
+                    setPadding(dp(10), dp(4), dp(10), dp(4))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(100).toFloat()
+                        setColor(0x33FFFFFF)
+                    }
+                    setOnClickListener { AlarmNotifier.snooze(app, text, snooze) }
+                }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(10) })
+            }
             addView(label("×", 20f).apply { setPadding(dp(14), 0, dp(4), 0) })
             setOnClickListener { AlarmNotifier.cancel(app) }
         }
