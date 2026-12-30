@@ -34,6 +34,7 @@ class AlarmSoundService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
     private var unplug: BroadcastReceiver? = null
+    private var buttons: Int? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -57,6 +58,8 @@ class AlarmSoundService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // 포그라운드 서비스가 도는 동안 함께 유지하고, 서비스가 끝나면 해제한다.
+        buttons = HeadsetButtons.start(this, current.settings)
         play(current.settings)
         vibrate()
         if (current.settings.durationSec > 0) {
@@ -66,6 +69,7 @@ class AlarmSoundService : Service() {
     }
 
     override fun onDestroy() {
+        buttons?.let(HeadsetButtons::stop)
         stopRinging()
         super.onDestroy()
     }

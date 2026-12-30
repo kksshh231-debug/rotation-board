@@ -83,10 +83,6 @@ object AlarmNotifier {
         if (!hasPermission(context)) return
         AlarmPillOverlay.hide()
         HeadsetButtons.stop()
-        // 무음 알림은 울리지 않으므로 음악 조작을 가로채지 않는다.
-        if (settings.headsetDoubleTapDismiss && settings.mode != AlarmMode.SILENT) {
-            HeadsetButtons.start(context, settings.durationSec)
-        }
         // 알약 바를 띄울 수 없으면(권한 없음·잠금 화면) 상단 배너로 알린다.
         val pill = settings.popupStyle == AlarmPopupStyle.PILL && AlarmPillOverlay.canShow(context) &&
             AlarmPillOverlay.show(context, text, settings)
@@ -112,6 +108,8 @@ object AlarmNotifier {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.cancel(ID)
         manager.notify(ID, notification)
+        // 직접 재생할 때는 서비스가, 그 밖에는 여기서 이어폰 버튼을 받는다.
+        HeadsetButtons.start(context, settings)
     }
 
     /** 앱이 직접 소리를 낼 때 쓰는 알림. 채널에는 소리·진동이 없다. */

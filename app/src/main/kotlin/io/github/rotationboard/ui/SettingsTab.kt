@@ -179,7 +179,7 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
 
         SwitchRow(
             "이어폰 버튼 2번으로 알람 종료",
-            "다른 앱이 버튼을 먼저 받으면 안 될 수 있습니다." +
+            "‘다음 곡’ 신호는 1번에 끕니다. 기기에 따라 안 될 수 있습니다." +
                 if (settings.mode == AlarmMode.SILENT) " 무음 알림에는 적용되지 않습니다." else "",
             settings.headsetDoubleTapDismiss,
         ) { v -> edit { it.copy(headsetDoubleTapDismiss = v) } }
