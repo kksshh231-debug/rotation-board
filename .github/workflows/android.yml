@@ -14,14 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
 
       # 선택: 저장소 시크릿 DEBUG_KEYSTORE_BASE64 가 있으면 빌드마다 같은 키로 서명한다.
       - name: Restore signing key
@@ -45,6 +45,18 @@ jobs:
           grep -E "^e: |FAILED|^\* What went wrong|^> |error:" build.log | head -10 | while IFS= read -r line; do
             echo "::error::$line"
           done
+
+      # 오프라인 보장: APK 에 인터넷 권한이 있으면 실패한다.
+      - name: Verify offline APK and summarize tests
+        run: |
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
+          perms=$("$aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk)
+          echo "$perms"
+          if echo "$perms" | grep -q "android.permission.INTERNET"; then
+            echo "::error::APK 에 INTERNET 권한이 있습니다"; exit 1
+          fi
+          tests=$(cat core/build/test-results/test/*.xml | grep -o '<testsuite [^>]*' | grep -o ' tests="[0-9]*"' | grep -o '[0-9]*' | paste -sd+ | bc)
+          echo "::notice::unit tests passed: $tests, INTERNET permission: none"
 
       - name: Collect APK
         run: cp app/build/outputs/apk/debug/app-debug.apk "rotation-board-debug-${GITHUB_RUN_NUMBER}.apk"
