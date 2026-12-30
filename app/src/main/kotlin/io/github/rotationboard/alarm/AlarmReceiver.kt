@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 internal fun BroadcastReceiver.withData(context: Context, block: (Context, AppData) -> Unit) {
     val result = goAsync()
     val app = context.applicationContext
-    CoroutineScope(Dispatchers.IO).launch {
+    CoroutineScope(Dispatchers.Main).launch {
         try {
             block(app, app.appStore.data.first())
         } finally {

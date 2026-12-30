@@ -8,24 +8,32 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.rotationboard.AppViewModel
 import io.github.rotationboard.alarm.AlarmNotifier
 import io.github.rotationboard.alarm.AlarmScheduler
+import io.github.rotationboard.alarm.argb
 import io.github.rotationboard.core.AlarmMode
 import io.github.rotationboard.core.AlarmPlanner
+import io.github.rotationboard.core.AlarmPopupStyle
 import io.github.rotationboard.core.AlarmSettings
 import io.github.rotationboard.core.AppData
+import io.github.rotationboard.core.PillColor
 import io.github.rotationboard.core.formatTime
 import java.time.LocalDateTime
 
@@ -45,12 +53,27 @@ private fun modeTitle(mode: AlarmMode) = when (mode) {
     AlarmMode.SILENT -> "무음 알림"
 }
 
-private data class Permissions(val notify: Boolean, val exact: Boolean, val fullScreen: Boolean)
+private fun styleTitle(style: AlarmPopupStyle) = when (style) {
+    AlarmPopupStyle.FULL_SCREEN -> "전체화면"
+    AlarmPopupStyle.BANNER -> "상단 배너 (간편 알림)"
+    AlarmPopupStyle.PILL -> "작은 바 (1줄 알약)"
+}
+
+private fun colorTitle(color: PillColor) = when (color) {
+    PillColor.SLATE -> "슬레이트"
+    PillColor.BLUE -> "블루"
+    PillColor.GREEN -> "그린"
+    PillColor.PURPLE -> "퍼플"
+    PillColor.AMBER -> "앰버"
+}
+
+private data class Permissions(val notify: Boolean, val exact: Boolean, val fullScreen: Boolean, val overlay: Boolean)
 
 private fun permissions(context: Context) = Permissions(
     AlarmNotifier.hasPermission(context),
     AlarmScheduler.canExact(context),
     AlarmNotifier.canFullScreen(context),
+    Settings.canDrawOverlays(context),
 )
 
 @Composable
@@ -106,9 +129,17 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
         LabeledDropdown("울림 시간", durationTitle(settings.durationSec), DURATIONS, ::durationTitle) { v ->
             edit { it.copy(durationSec = v) }
         }
-        SwitchRow(
-            "상단 간편 알림", "전체화면 없이 위쪽 알림만 띄우고, 누르면 바로 닫힙니다.", settings.headsUpOnly,
-        ) { v -> edit { it.copy(headsUpOnly = v) } }
+        LabeledDropdown(
+            "팝업 크기", styleTitle(settings.popupStyle), AlarmPopupStyle.entries, ::styleTitle, width = 190.dp,
+        ) { v -> edit { it.copy(popupStyle = v) } }
+        val pill = settings.popupStyle == AlarmPopupStyle.PILL
+        PillColorRow(settings.pillColor, enabled = pill) { v -> edit { it.copy(pillColor = v) } }
+        if (pill) {
+            Hint("잠금 화면이거나 ‘다른 앱 위에 표시’가 꺼져 있으면 상단 배너로 알립니다.")
+            if (!settings.ringWhileInUse) {
+                Hint("‘휴대폰 사용 중 알림’이 꺼져 있으면 실제 알람에는 작은 바가 뜨지 않습니다.")
+            }
+        }
         SwitchRow(
             "휴대폰 사용 중 알림", "끄면 화면이 켜져 잠금해제된 동안에는 울리지 않습니다.", settings.ringWhileInUse,
         ) { v -> edit { it.copy(ringWhileInUse = v) } }
@@ -118,6 +149,7 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
             add("알림 " + if (granted.notify) "허용" else "차단")
             add("정확한 알람 " + if (granted.exact) "허용" else "미허용(몇 분 늦을 수 있음)")
             if (!settings.headsUpOnly) add("전체화면 " + if (granted.fullScreen) "허용" else "차단")
+            add("다른 앱 위에 표시 " + if (granted.overlay) "허용" else "차단")
         }
         Hint(status.joinToString(" · "))
         if (settings.enabled) {
@@ -137,6 +169,9 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
                 else model.toast("이 기기는 따로 허용할 필요가 없어요")
             }
         }
+        SmallButton("다른 앱 위에 표시 설정", Modifier.fillMaxWidth()) {
+            open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+        }
         // 권한 요청이 거절된 뒤에도 설정 화면으로 갈 수 있게 한다.
         if (!granted.notify) SmallButton("앱 알림 설정 열기", Modifier.fillMaxWidth()) { openNotificationSettings() }
         if (!settings.headsUpOnly && !granted.fullScreen && Build.VERSION.SDK_INT >= 34) {
@@ -149,7 +184,13 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
                 model.toast("먼저 알림 권한을 허용해 주세요")
             } else {
                 AlarmScheduler.scheduleTest(context)
-                model.toast(if (granted.exact) "5초 뒤에 울려요" else "정확한 알람이 꺼져 있어 늦을 수 있어요")
+                model.toast(
+                    when {
+                        !granted.exact -> "정확한 알람이 꺼져 있어 늦을 수 있어요"
+                        pill && granted.overlay -> "5초 뒤에 울려요. 화면을 켜 두세요"
+                        else -> "5초 뒤에 울려요"
+                    },
+                )
             }
         }
     }
@@ -176,13 +217,40 @@ private fun <T> LabeledDropdown(
     selected: String,
     options: List<T>,
     label: (T) -> String,
+    width: Dp = 150.dp,
     onSelect: (T) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), fontSize = 13.sp)
-        Dropdown(selected, options, label, Modifier.width(150.dp), onSelect)
+        Dropdown(selected, options, label, Modifier.width(width), onSelect)
     }
 }
+
+@Composable
+private fun PillColorRow(selected: PillColor, enabled: Boolean, onSelect: (PillColor) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.alpha(if (enabled) 1f else 0.4f), verticalAlignment = Alignment.CenterVertically) {
+        Text("알약 표시 색상", Modifier.weight(1f), fontSize = 13.sp)
+        ColorDot(selected)
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.width(150.dp)) {
+            SmallButton("${colorTitle(selected)} ▾", Modifier.fillMaxWidth(), enabled) { open = true }
+            DropdownMenu(open && enabled, onDismissRequest = { open = false }) {
+                PillColor.entries.forEach { color ->
+                    DropdownMenuItem(
+                        text = { Text(colorTitle(color)) },
+                        leadingIcon = { ColorDot(color) },
+                        onClick = { open = false; onSelect(color) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColorDot(color: PillColor) =
+    Box(Modifier.size(14.dp).background(Color(color.argb), CircleShape))
 
 @Composable
 private fun BackupSection(model: AppViewModel) {

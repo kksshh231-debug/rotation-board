@@ -13,6 +13,7 @@ import android.media.RingtoneManager
 import android.os.Build
 import io.github.rotationboard.R
 import io.github.rotationboard.core.AlarmMode
+import io.github.rotationboard.core.AlarmPopupStyle
 import io.github.rotationboard.core.AlarmSettings
 
 object AlarmNotifier {
@@ -27,16 +28,28 @@ object AlarmNotifier {
         Build.VERSION.SDK_INT < 34 ||
             context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 
-    fun cancel(context: Context) = context.getSystemService(NotificationManager::class.java).cancel(ID)
+    /** 알림(소리·진동)과 알약 바를 함께 닫는다. */
+    fun cancel(context: Context) {
+        AlarmPillOverlay.hide()
+        context.getSystemService(NotificationManager::class.java).cancel(ID)
+    }
 
     /** 채널은 만든 뒤 소리·진동을 바꿀 수 없어서 방식마다 하나씩 둔다. */
-    private fun channel(context: Context, mode: AlarmMode): String {
-        val (id, name) = when (mode) {
-            AlarmMode.SOUND_VIBRATE -> "shift_sound" to "교대 알람 (소리+진동)"
-            AlarmMode.VIBRATE -> "shift_vibrate" to "교대 알람 (진동)"
-            AlarmMode.SILENT -> "shift_silent" to "교대 알람 (무음)"
+    private fun channel(context: Context, mode: AlarmMode, pill: Boolean): String {
+        val (key, title) = when (mode) {
+            AlarmMode.SOUND_VIBRATE -> "sound" to "소리+진동"
+            AlarmMode.VIBRATE -> "vibrate" to "진동"
+            AlarmMode.SILENT -> "silent" to "무음"
         }
-        val channel = NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH)
+        // 알약 바가 있을 때는 상단 배너가 겹치지 않게 중요도를 낮춘다.
+        val id = if (pill) "shift_pill_$key" else "shift_$key"
+        val name = if (pill) "교대 알람 작은 바 ($title)" else "교대 알람 ($title)"
+        val importance = when {
+            !pill -> NotificationManager.IMPORTANCE_HIGH
+            mode == AlarmMode.SILENT -> NotificationManager.IMPORTANCE_LOW
+            else -> NotificationManager.IMPORTANCE_DEFAULT
+        }
+        val channel = NotificationChannel(id, name, importance)
         val audio = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -54,11 +67,15 @@ object AlarmNotifier {
 
     fun show(context: Context, settings: AlarmSettings, text: String) {
         if (!hasPermission(context)) return
+        AlarmPillOverlay.hide()
+        // 알약 바를 띄울 수 없으면(권한 없음·잠금 화면) 상단 배너로 알린다.
+        val pill = settings.popupStyle == AlarmPopupStyle.PILL && AlarmPillOverlay.canShow(context) &&
+            AlarmPillOverlay.show(context, text, settings.pillColor, settings.durationSec)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val dismiss = PendingIntent.getBroadcast(
             context, 1, Intent(context, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_DISMISS), flags,
         )
-        val builder = Notification.Builder(context, channel(context, settings.mode))
+        val builder = Notification.Builder(context, channel(context, settings.mode, pill))
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(text)
             .setContentText("눌러서 끄기")
@@ -66,6 +83,7 @@ object AlarmNotifier {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(dismiss)
+            .setDeleteIntent(dismiss)
             .addAction(Notification.Action.Builder(null, "끄기", dismiss).build())
         if (settings.durationSec > 0) builder.setTimeoutAfter(settings.durationSec * 1000L)
         if (!settings.headsUpOnly) {

@@ -73,6 +73,12 @@ data class StartLog(val date: String, val time: String, val summary: String)
 
 enum class AlarmMode { SOUND_VIBRATE, VIBRATE, SILENT }
 
+/** 알람이 화면에 나타나는 모양 */
+enum class AlarmPopupStyle { FULL_SCREEN, BANNER, PILL }
+
+/** 작은 바(알약) 배경색 */
+enum class PillColor { SLATE, BLUE, GREEN, PURPLE, AMBER }
+
 data class AlarmSettings(
     val enabled: Boolean = false,
     /** 미리알림(분). 0=정시 */
@@ -80,11 +86,14 @@ data class AlarmSettings(
     val mode: AlarmMode = AlarmMode.SOUND_VIBRATE,
     /** 울림 시간(초). 0=누를 때까지 */
     val durationSec: Int = 0,
-    /** true 면 전체화면 없이 상단 알림만 */
-    val headsUpOnly: Boolean = true,
     /** false 면 휴대폰 사용 중에는 울리지 않음 */
     val ringWhileInUse: Boolean = true,
-)
+    val popupStyle: AlarmPopupStyle = AlarmPopupStyle.BANNER,
+    val pillColor: PillColor = PillColor.SLATE,
+) {
+    /** 예전 백업과의 호환용. 전체화면이 아니면 true */
+    val headsUpOnly: Boolean get() = popupStyle != AlarmPopupStyle.FULL_SCREEN
+}
 
 data class AppData(
     val meta: Meta = Meta(),

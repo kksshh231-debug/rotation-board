@@ -97,7 +97,7 @@ class ImportTest {
         val data = AppData(
             meta = Meta(rhCount = 2, lhCount = 2, myWorkerId = 3),
             rows = listOf(ScheduleRow("a", "08:00", "09:00", alarm = false)),
-            alarmSettings = AlarmSettings(true, 10, AlarmMode.VIBRATE, 30, headsUpOnly = false, ringWhileInUse = false),
+            alarmSettings = AlarmSettings(true, 10, AlarmMode.VIBRATE, 30, false, AlarmPopupStyle.PILL, PillColor.AMBER),
             foldWorkerTop = true,
             openDayRot = true,
             openRows = setOf("a"),
@@ -114,5 +114,30 @@ class ImportTest {
         val d = V3Codec.import("""{"v3_sched_rows":[{"id":"x","start":"08:00","end":"09:00"}]}""", current)
         assertEquals(current.alarmSettings, d.alarmSettings)
         assertEquals(true, d.rows.single().alarm)
+    }
+
+    private fun settings(json: String, current: AlarmSettings = AlarmSettings()) =
+        V3Codec.import("""{"app_settings":$json}""", AppData(alarmSettings = current)).alarmSettings
+
+    @Test fun headsUpOnlyMapsToPopupStyleWhenStyleIsMissing() {
+        val pill = AlarmSettings(popupStyle = AlarmPopupStyle.PILL, pillColor = PillColor.GREEN)
+        assertEquals(AlarmPopupStyle.BANNER, settings("""{"headsUpOnly":true}""", pill).popupStyle)
+        assertEquals(AlarmPopupStyle.FULL_SCREEN, settings("""{"headsUpOnly":false}""", pill).popupStyle)
+        assertEquals(PillColor.GREEN, settings("""{"headsUpOnly":false}""", pill).pillColor)
+        assertEquals(pill, settings("""{}""", pill))
+    }
+
+    @Test fun popupStyleWinsAndUnknownValuesKeepCurrent() {
+        val d = settings("""{"popupStyle":"PILL","pillColor":"PURPLE","headsUpOnly":false}""")
+        assertEquals(AlarmPopupStyle.PILL, d.popupStyle)
+        assertEquals(PillColor.PURPLE, d.pillColor)
+        assertEquals(true, d.headsUpOnly)
+        assertEquals(PillColor.SLATE, settings("""{"pillColor":"PINK"}""").pillColor)
+    }
+
+    @Test fun exportKeepsHeadsUpOnlyForOlderApps() {
+        val json = V3Codec.export(AppData(alarmSettings = AlarmSettings(popupStyle = AlarmPopupStyle.FULL_SCREEN)))
+        assertEquals(true, Regex(""""headsUpOnly":\s*false""").containsMatchIn(json))
+        assertEquals(true, "\"popupStyle\"" in json && "\"pillColor\"" in json)
     }
 }

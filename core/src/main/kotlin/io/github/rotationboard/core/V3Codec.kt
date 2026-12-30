@@ -66,6 +66,8 @@ object V3Codec {
             put("durationSec", a.durationSec)
             put("headsUpOnly", a.headsUpOnly)
             put("ringWhileInUse", a.ringWhileInUse)
+            put("popupStyle", a.popupStyle.name)
+            put("pillColor", a.pillColor.name)
         }
         putJsonObject("app_ui") {
             put("foldSequence", d.foldSequence)
@@ -188,7 +190,12 @@ object V3Codec {
                     leadMinutes = o.int("leadMinutes", c.leadMinutes).coerceIn(0, 60),
                     mode = AlarmMode.entries.firstOrNull { it.name == o.text("mode") } ?: c.mode,
                     durationSec = o.int("durationSec", c.durationSec).coerceIn(0, 600),
-                    headsUpOnly = o.bool("headsUpOnly", c.headsUpOnly),
+                    // popupStyle 이 없는 예전 백업은 headsUpOnly 로 정한다.
+                    popupStyle = AlarmPopupStyle.entries.firstOrNull { it.name == o.text("popupStyle") }
+                        ?: if ("headsUpOnly" !in o) c.popupStyle
+                        else if (o.bool("headsUpOnly", true)) AlarmPopupStyle.BANNER
+                        else AlarmPopupStyle.FULL_SCREEN,
+                    pillColor = PillColor.entries.firstOrNull { it.name == o.text("pillColor") } ?: c.pillColor,
                     ringWhileInUse = o.bool("ringWhileInUse", c.ringWhileInUse),
                 ),
             )
