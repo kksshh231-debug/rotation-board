@@ -122,15 +122,24 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) =
 @Composable
 fun Hint(text: String) = Text(text, color = Palette.muted, fontSize = 12.sp)
 
+private val SmallPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+
 @Composable
-fun SmallButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+fun SmallButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentPadding: PaddingValues = SmallPadding,
+    fontSize: TextUnit = 12.sp,
+    onClick: () -> Unit,
+) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 34.dp).defaultMinSize(minWidth = 36.dp),
         shape = RoundedCornerShape(8.dp),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-    ) { Text(text, fontSize = 12.sp) }
+        contentPadding = contentPadding,
+    ) { Text(text, fontSize = fontSize, maxLines = 1) }
 }
 
 /** 주요 동작용 채움 버튼 */
@@ -146,16 +155,23 @@ fun CompactButton(text: String, modifier: Modifier = Modifier, enabled: Boolean 
 }
 
 @Composable
-fun ChoiceButton(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun ChoiceButton(
+    text: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = SmallPadding,
+    fontSize: TextUnit = 12.sp,
+    onClick: () -> Unit,
+) {
     if (selected) {
         Button(
             onClick,
             modifier.heightIn(min = 34.dp),
             shape = RoundedCornerShape(8.dp),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-        ) { Text(text, fontSize = 12.sp) }
+            contentPadding = contentPadding,
+        ) { Text(text, fontSize = fontSize, maxLines = 1) }
     } else {
-        SmallButton(text, modifier, onClick = onClick)
+        SmallButton(text, modifier, contentPadding = contentPadding, fontSize = fontSize, onClick = onClick)
     }
 }
 

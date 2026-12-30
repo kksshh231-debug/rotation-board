@@ -250,12 +250,14 @@ private fun SequenceCard(
         { model.update { it.copy(foldSequence = !it.foldSequence) } },
     ) {
         Hint("1. 순환 순서 (기본 로테이션)")
-        Pattern.entries.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                pair.forEach { p ->
-                    ChoiceButton(p.title, data.meta.pattern == p, Modifier.weight(1f)) {
-                        model.update { it.copy(meta = it.meta.copy(pattern = p)) }
-                    }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Pattern.entries.forEach { p ->
+                ChoiceButton(
+                    p.title, data.meta.pattern == p, Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
+                    fontSize = 11.sp,
+                ) {
+                    model.update { it.copy(meta = it.meta.copy(pattern = p)) }
                 }
             }
         }
