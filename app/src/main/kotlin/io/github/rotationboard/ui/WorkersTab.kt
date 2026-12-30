@@ -29,13 +29,10 @@ fun WorkersTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
     }) {
         var rh by rememberSaveable(meta.rhCount) { mutableStateOf(meta.rhCount.toString()) }
         var lh by rememberSaveable(meta.lhCount) { mutableStateOf(meta.lhCount.toString()) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(rh, { rh = it }, Modifier.weight(1f), label = { Text("${meta.rhName} 인원") }, singleLine = true)
-            OutlinedTextField(lh, { lh = it }, Modifier.weight(1f), label = { Text("${meta.lhName} 인원") }, singleLine = true)
-        }
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            CompactField(rh, { rh = it }, Modifier.weight(1f), label = "${meta.rhName} 인원", number = true)
+            CompactField(lh, { lh = it }, Modifier.weight(1f), label = "${meta.lhName} 인원", number = true)
+            CompactButton("인원 적용") {
                 val r = rh.trim().toIntOrNull()
                 val l = lh.trim().toIntOrNull()
                 if (r == null || l == null || r !in 0..MAX_ZONE || l !in 0..MAX_ZONE) {
@@ -44,22 +41,20 @@ fun WorkersTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
                     model.update { it.copy(meta = it.meta.copy(rhCount = r, lhCount = l)) }
                     model.toast("총 ${r + l}명 적용했어요")
                 }
-            },
-        ) { Text("인원 적용 (현재 총 ${meta.total}명)") }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SyncedField(meta.rhName, { v -> model.update { it.copy(meta = it.meta.copy(rhName = v)) } }, Modifier.weight(1f), label = "왼쪽 구역 이름")
             SyncedField(meta.lhName, { v -> model.update { it.copy(meta = it.meta.copy(lhName = v)) } }, Modifier.weight(1f), label = "오른쪽 구역 이름")
         }
+        Hint("현재 총 ${meta.total}명")
         HorizontalDivider(color = Palette.line)
         SectionTitle("일별 첫 시작 로그")
         Hint("하루 한 번, 실제 첫 시작 위치와 작업자를 기록합니다.")
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                model.update { RotationEngine.logStart(it, now) }
-                model.toast("로그를 저장했어요")
-            },
-        ) { Text("오늘 첫 시작 기록") }
+        CompactButton("오늘 첫 시작 기록", Modifier.fillMaxWidth()) {
+            model.update { RotationEngine.logStart(it, now) }
+            model.toast("로그를 저장했어요")
+        }
         if (data.logs.isEmpty()) Hint("아직 기록된 로그가 없어요.")
         data.logs.forEach { log ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -90,7 +85,7 @@ fun WorkersTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
                 Row(Modifier.alpha(if (worker.on) 1f else 0.5f), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(worker.on, { on ->
                         model.update { d -> d.copy(workers = d.workers + (id to Worker(d.worker(id).name, on))) }
-                    })
+                    }, Modifier.size(34.dp))
                     Text(tag, Modifier.width(62.dp), color = color, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End)
                     Spacer(Modifier.width(8.dp))
                     if (id == meta.myWorkerId) TwinkleStar()
@@ -113,7 +108,7 @@ fun WorkersTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
     Section {
         SectionTitle("이름 일괄 붙여넣기")
         var bulk by rememberSaveable { mutableStateOf("") }
-        OutlinedTextField(bulk, { bulk = it }, Modifier.fillMaxWidth(), minLines = 3, placeholder = { Text("한 줄에 한 명씩, 1번부터", color = Palette.muted) })
+        CompactField(bulk, { bulk = it }, Modifier.fillMaxWidth(), placeholder = "한 줄에 한 명씩, 1번부터", minLines = 3, maxLines = 8)
         SmallButton("순서대로 이름 적용", Modifier.fillMaxWidth()) {
             val names = bulk.lines().map { it.trim() }.filter { it.isNotEmpty() }.take(meta.total)
             model.update { d ->

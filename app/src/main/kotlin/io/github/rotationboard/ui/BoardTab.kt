@@ -51,10 +51,10 @@ fun Banner(model: AppViewModel, data: AppData, now: LocalDateTime) {
         else -> ""
     }
 
-    Section(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
+    Section(Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(position, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                Text(position, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                 Hint("${formatTime(now.hour, now.minute)} · ${snap.sched.text} · 교대 step ${snap.step}$correction")
             }
             ChoiceButton(if (data.meta.autoSync) "연동 ON" else "수동", data.meta.autoSync) {
@@ -99,7 +99,8 @@ fun BoardTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallButton("취소") { bundleMode = false; selection.clear() }
-                Button(
+                CompactButton(
+                    "묶기",
                     enabled = selection.size >= 2,
                     onClick = {
                         val picked = selection.toList()
@@ -108,7 +109,7 @@ fun BoardTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
                         selection.clear()
                         model.toast("묶음 작업을 저장했어요")
                     },
-                ) { Text("묶기") }
+                )
             }
         }
     }
@@ -265,13 +266,12 @@ private fun SequenceCard(
         val saved = data.meta.customGroups
         val drafts = rememberSaveable(saved, saver = stateListSaver<String>()) { saved.ifEmpty { listOf("") }.toMutableStateList() }
         drafts.forEachIndexed { i, text ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+            Row(verticalAlignment = Alignment.Bottom) {
+                CompactField(
                     value = text,
                     onValueChange = { drafts[i] = it },
-                    label = { Text("지정 ${i + 1}") },
-                    placeholder = { Text("번호를 쉼표로 구분", color = Palette.muted) },
-                    singleLine = true,
+                    label = "지정 ${i + 1}",
+                    placeholder = "번호를 쉼표로 구분",
                     modifier = Modifier.weight(1f),
                 )
                 if (drafts.size > 1) SmallButton("삭제", Modifier.padding(start = 6.dp)) { drafts.removeAt(i) }
@@ -280,11 +280,11 @@ private fun SequenceCard(
         Hint("마지막 번호가 앞의 번호와 같으면 그 지점부터 반복합니다. ‘쉼’도 넣을 수 있어요.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("＋ 지정 작업 추가") { drafts.add("") }
-            Button(onClick = {
+            CompactButton("적용") {
                 val values = drafts.map { it.trim() }.filter { it.isNotEmpty() }
                 model.update { it.copy(meta = it.meta.copy(customGroups = values, customEnabled = values.isNotEmpty())) }
                 model.toast(if (values.isEmpty()) "기본 순서로 돌아갔어요" else "지정 작업순서를 적용했어요")
-            }) { Text("적용") }
+            }
         }
         Text(sequenceStatus(snap), color = Color(0xFF93C5FD), fontSize = 12.sp)
         HorizontalDivider(color = Palette.line)

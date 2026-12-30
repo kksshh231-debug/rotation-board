@@ -3,6 +3,8 @@ package io.github.rotationboard.ui
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -10,8 +12,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rotationboard.AppViewModel
 import java.time.LocalDateTime
@@ -41,18 +46,7 @@ fun AppRoot(model: AppViewModel) {
     }
 
     Scaffold(
-        bottomBar = {
-            NavigationBar(containerColor = Palette.surface) {
-                TABS.forEachIndexed { i, (icon, title) ->
-                    NavigationBarItem(
-                        selected = tab == i,
-                        onClick = { tab = i },
-                        icon = { Text(icon) },
-                        label = { Text(title) },
-                    )
-                }
-            }
-        },
+        bottomBar = { BottomTabs(tab) { tab = it } },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             val current = data
@@ -63,8 +57,8 @@ fun AppRoot(model: AppViewModel) {
                     Column(Modifier.fillMaxSize()) {
                         if (tab == 0) Banner(model, current, now)
                         Column(
-                            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             when (tab) {
                                 0 -> BoardTab(model, current, now)
@@ -81,6 +75,32 @@ fun AppRoot(model: AppViewModel) {
 
     val text = importText
     if (text != null && data != null) ImportSheet(model, data!!, text)
+}
+
+/** Material 기본(80dp)보다 얇은 하단 탭 */
+@Composable
+private fun BottomTabs(selected: Int, onSelect: (Int) -> Unit) {
+    Surface(color = Palette.surface) {
+        Row(Modifier.fillMaxWidth().windowInsetsPadding(NavigationBarDefaults.windowInsets)) {
+            TABS.forEachIndexed { i, (icon, title) ->
+                val on = selected == i
+                Column(
+                    Modifier.weight(1f)
+                        .selectable(selected = on, role = Role.Tab) { onSelect(i) }
+                        .heightIn(min = 50.dp)
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Surface(
+                        color = if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                        shape = RoundedCornerShape(50),
+                    ) { Text(icon, Modifier.padding(horizontal = 14.dp, vertical = 1.dp), fontSize = 14.sp) }
+                    Text(title, color = if (on) Palette.ink else Palette.muted, fontSize = 11.sp, maxLines = 1)
+                }
+            }
+        }
+    }
 }
 
 private fun currentMinute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)

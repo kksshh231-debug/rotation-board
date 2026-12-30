@@ -7,6 +7,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -19,6 +22,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -55,6 +64,7 @@ fun <T> stateListSaver() = listSaver<SnapshotStateList<T>, T>(
     restore = { it.toMutableStateList() },
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     MaterialTheme(
@@ -68,19 +78,29 @@ fun AppTheme(content: @Composable () -> Unit) {
             surfaceContainerHigh = Palette.surface2, surfaceContainerHighest = Palette.surface2,
             outline = Color(0xFF4A5A6E), outlineVariant = Palette.line,
         ),
-        content = content,
-    )
+        // 본문 기본 줄 높이(24sp)가 모든 작은 글자에 적용되지 않게 한다.
+        typography = Typography().let {
+            it.copy(bodyLarge = it.bodyLarge.copy(lineHeight = TextUnit.Unspecified, letterSpacing = 0.sp))
+        },
+    ) {
+        // 버튼·체크박스 둘레의 48dp 강제 여백을 없앤다.
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified, content = content)
+    }
 }
 
 @Composable
 fun Section(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         color = Palette.surface,
         border = BorderStroke(1.dp, Palette.line),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        Column(
+            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            content = content,
+        )
     }
 }
 
@@ -107,18 +127,33 @@ fun SmallButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = 
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 44.dp).defaultMinSize(minWidth = 44.dp),
-        shape = RoundedCornerShape(10.dp),
-        contentPadding = PaddingValues(horizontal = 10.dp),
+        modifier = modifier.heightIn(min = 34.dp).defaultMinSize(minWidth = 36.dp),
+        shape = RoundedCornerShape(8.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+    ) { Text(text, fontSize = 12.sp) }
+}
+
+/** 주요 동작용 채움 버튼 */
+@Composable
+fun CompactButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 38.dp),
+        shape = RoundedCornerShape(8.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
     ) { Text(text, fontSize = 13.sp) }
 }
 
 @Composable
 fun ChoiceButton(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     if (selected) {
-        Button(onClick, modifier.heightIn(min = 44.dp), shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(4.dp)) {
-            Text(text, fontSize = 12.sp)
-        }
+        Button(
+            onClick,
+            modifier.heightIn(min = 34.dp),
+            shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        ) { Text(text, fontSize = 12.sp) }
     } else {
         SmallButton(text, modifier, onClick = onClick)
     }
@@ -126,9 +161,64 @@ fun ChoiceButton(text: String, selected: Boolean, modifier: Modifier = Modifier,
 
 @Composable
 fun CheckRow(text: String, checked: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
-    Row(modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked, onChange)
+    // 체크박스가 작아진 대신 글자까지 누를 수 있게 한다.
+    Row(
+        modifier.heightIn(min = 34.dp)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+            .padding(end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked, null)
+        Spacer(Modifier.width(6.dp))
         Text(text, fontSize = 13.sp)
+    }
+}
+
+/** 얇은 입력칸. 라벨은 칸 위에 작게 표시한다. */
+@Composable
+fun CompactField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    placeholder: String? = null,
+    number: Boolean = false,
+    color: Color = Palette.ink,
+    minLines: Int = 1,
+    maxLines: Int = 1,
+    onFocus: (Boolean) -> Unit = {},
+) {
+    var focused by remember { mutableStateOf(false) }
+    Column(modifier) {
+        if (label != null) {
+            Text(label, color = Palette.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            // isFocused 를 받으려면 입력칸 자체에 붙여야 한다.
+            modifier = Modifier.fillMaxWidth().onFocusChanged {
+                focused = it.isFocused
+                onFocus(it.isFocused)
+            },
+            singleLine = maxLines == 1,
+            minLines = minLines,
+            maxLines = maxLines,
+            textStyle = TextStyle(fontSize = 13.sp, color = color),
+            keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+            cursorBrush = SolidColor(Palette.rh),
+            decorationBox = { inner ->
+                Box(
+                    Modifier.heightIn(min = 36.dp)
+                        .border(1.dp, if (focused) Palette.rh else Color(0xFF4A5A6E), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (value.isEmpty() && placeholder != null) Text(placeholder, color = Palette.muted, fontSize = 13.sp)
+                    inner()
+                }
+            },
+        )
     }
 }
 
@@ -141,20 +231,20 @@ fun SyncedField(
     label: String? = null,
     placeholder: String? = null,
     number: Boolean = false,
-    color: Color = Color.Unspecified,
+    color: Color = Palette.ink,
 ) {
     var text by remember { mutableStateOf(value) }
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(value, focused) { if (!focused) text = value }
-    OutlinedTextField(
+    CompactField(
         value = text,
         onValueChange = { text = it; onChange(it) },
-        modifier = modifier.onFocusChanged { focused = it.isFocused },
-        label = label?.let { { Text(it) } },
-        placeholder = placeholder?.let { { Text(it, color = Palette.muted) } },
-        singleLine = true,
-        textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, color = if (color == Color.Unspecified) Palette.ink else color),
-        keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+        modifier = modifier,
+        label = label,
+        placeholder = placeholder,
+        number = number,
+        color = color,
+        onFocus = { focused = it },
     )
 }
 
@@ -228,7 +318,7 @@ fun DayPills(days: List<Int>, onChange: (List<Int>) -> Unit) {
                 selected = day in days,
                 onClick = { onChange(if (day in days) days - day else (days + day).sorted()) },
                 label = { Text(name) },
-                modifier = Modifier.heightIn(min = 44.dp),
+                modifier = Modifier.heightIn(min = 34.dp),
             )
         }
     }

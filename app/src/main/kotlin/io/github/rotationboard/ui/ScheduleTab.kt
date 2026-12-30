@@ -44,7 +44,8 @@ fun ScheduleTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
+        CompactButton(
+            "+ 구간 추가",
             modifier = Modifier.weight(1f),
             onClick = {
                 model.update {
@@ -55,7 +56,7 @@ fun ScheduleTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
                     it.copy(rows = it.rows + ScheduleRow("r" + UUID.randomUUID(), start, end))
                 }
             },
-        ) { Text("+ 구간 추가") }
+        )
         SmallButton("시간순 정렬", Modifier.weight(1f)) {
             model.update { it.copy(rows = RotationEngine.sortRows(it.rows)) }
         }
