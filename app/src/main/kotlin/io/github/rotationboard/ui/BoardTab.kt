@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -122,9 +123,9 @@ fun BoardTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
             Triple(data.meta.rhName, 0 until data.meta.rhCount, Palette.rh),
             Triple(data.meta.lhName, data.meta.rhCount until data.meta.total, Palette.lh),
         ).forEach { (zone, slots, color) ->
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Surface(color = color.copy(alpha = 0.2f), shape = RoundedCornerShape(8.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(zone, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                         Text("${slots.count()}명", fontSize = 13.sp)
                     }
@@ -194,35 +195,42 @@ private fun SlotCard(
         if (isOff) add("OFF") else if (excluded) add("제외")
     }
     Surface(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp)
             .alpha(if (isOff || excluded) 0.5f else 1f)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(9.dp),
         color = Palette.surface2,
         border = if (selected) BorderStroke(2.dp, Palette.bundle(0)) else BorderStroke(1.dp, Palette.line),
     ) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(color = zoneColor, shape = RoundedCornerShape(6.dp)) {
-                    Text(
-                        "${slot + 1}", Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-                    )
-                }
-                Spacer(Modifier.width(6.dp))
-                if (worker != null && worker == data.meta.myWorkerId) TwinkleStar()
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = zoneColor, shape = RoundedCornerShape(6.dp)) {
                 Text(
-                    when {
-                        worker != null -> data.worker(worker).name
-                        isOff -> "작업 OFF"
-                        excluded -> "순환 제외"
-                        else -> "(빈자리)"
-                    },
-                    color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    "${slot + 1}", Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                    color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            if (worker != null && worker == data.meta.myWorkerId) TwinkleStar()
+            Text(
+                when {
+                    worker != null -> data.worker(worker).name
+                    isOff -> "작업 OFF"
+                    excluded -> "순환 제외"
+                    else -> "(빈자리)"
+                },
+                Modifier.weight(1f),
+                color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (badges.isNotEmpty()) {
+                Text(
+                    badges.joinToString(" · "),
+                    // 좁은 화면에서 긴 배지가 이름 자리를 모두 차지하지 않게 폭을 제한한다.
+                    Modifier.padding(start = 4.dp).widthIn(max = 72.dp),
+                    color = textColor, fontSize = 10.sp, textAlign = TextAlign.End,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (badges.isNotEmpty()) Text(badges.joinToString(" · "), color = textColor, fontSize = 11.sp)
         }
     }
 }
