@@ -203,6 +203,7 @@ fun CompactField(
     minLines: Int = 1,
     maxLines: Int = 1,
     onFocus: (Boolean) -> Unit = {},
+    leading: (@Composable () -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(modifier) {
@@ -230,8 +231,15 @@ fun CompactField(
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    if (value.isEmpty() && placeholder != null) Text(placeholder, color = Palette.muted, fontSize = 13.sp)
-                    inner()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        leading?.invoke()
+                        Box(Modifier.weight(1f)) {
+                            if (value.isEmpty() && placeholder != null) {
+                                Text(placeholder, color = Palette.muted, fontSize = 13.sp)
+                            }
+                            inner()
+                        }
+                    }
                 }
             },
         )
@@ -248,6 +256,7 @@ fun SyncedField(
     placeholder: String? = null,
     number: Boolean = false,
     color: Color = Palette.ink,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     var text by remember { mutableStateOf(value) }
     var focused by remember { mutableStateOf(false) }
@@ -261,6 +270,7 @@ fun SyncedField(
         number = number,
         color = color,
         onFocus = { focused = it },
+        leading = leading,
     )
 }
 

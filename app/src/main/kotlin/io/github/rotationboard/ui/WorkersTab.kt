@@ -88,7 +88,6 @@ fun WorkersTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
                     }, Modifier.size(34.dp))
                     Text(tag, Modifier.width(62.dp), color = color, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End)
                     Spacer(Modifier.width(8.dp))
-                    if (id == meta.myWorkerId) TwinkleStar()
                     SyncedField(
                         worker.name,
                         { name ->
@@ -99,6 +98,9 @@ fun WorkersTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
                         },
                         Modifier.weight(1f),
                         color = color,
+                        leading = if (id == meta.myWorkerId) {
+                            { TwinkleStar() }
+                        } else null,
                     )
                 }
             }
