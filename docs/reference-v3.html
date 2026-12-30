@@ -1,0 +1,2022 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RH·LH 로테이션 v3</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0f1419;
+  --surface: #171e26;
+  --surface-2: #1f2833;
+  --line: #2b3746;
+  --ink: #eef3f8;
+  --ink-soft: #b8c4d1;
+  --ink-muted: #7f8fa1;
+  --accent: #3b82f6;
+  --rh: #3b82f6;
+  --lh: #14b8a6;
+  --bundle: #a855f7;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+  --ok: #22c55e;
+  --radius: 12px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+body {
+  min-height: 100vh;
+  padding-bottom: calc(74px + env(safe-area-inset-bottom));
+}
+.app {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 12px 24px;
+}
+.tab-view { display: none; flex-direction: column; gap: 10px; }
+.tab-view.active { display: flex; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.card p.desc {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+/* Status Banner */
+.banner {
+  background: linear-gradient(135deg, #1b2635 0%, #151e29 100%);
+  border: 1px solid #304157;
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.banner-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.banner-pos {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.banner-sub {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.banner-controls {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.sync-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.sync-pill.on {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.14);
+  color: #86efac;
+}
+
+/* Buttons & Inputs */
+button, input, select, textarea {
+  font-family: inherit;
+  color: inherit;
+}
+.btn {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.purple { background: rgba(168, 85, 247, 0.2); border-color: rgba(168, 85, 247, 0.6); color: #e9d5ff; }
+.btn.danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.5); color: #fecaca; }
+.btn.sm { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+
+input[type="text"], input[type="number"], input[type="time"], select, textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #11171e;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+textarea { min-height: 92px; resize: vertical; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); }
+
+/* Layer 1: Pattern Selector */
+.pat-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.pat-btn.active {
+  border-color: var(--accent);
+  background: rgba(59, 130, 246, 0.16);
+  color: #fff;
+}
+
+/* Layer 2: Custom Sequence */
+.seq-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.seq-toggle {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.seq-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+}
+.seq-head input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+.seq-status {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #93c5fd;
+  word-break: keep-all;
+}
+
+/* Mode Toggle */
+.mode-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mode-btn {
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mode-btn.active { border-color: #fff; background: #263241; color: #fff; }
+.group-bar {
+  display: none;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(168, 85, 247, 0.55);
+  background: rgba(168, 85, 247, 0.14);
+  font-size: 12.5px;
+  color: #f3e8ff;
+}
+.group-bar.show { display: flex; }
+
+/* Board */
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.zone {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.zone-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.zone-head.rh { background: rgba(59, 130, 246, 0.18); color: #bfdbfe; }
+.zone-head.lh { background: rgba(20, 184, 166, 0.18); color: #99f6e4; }
+
+.slot-btn {
+  width: 100%;
+  min-height: 50px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.slot-btn:active { transform: scale(0.98); }
+.slot-btn.is-off, .slot-btn.is-excl { opacity: 0.45; border-style: dashed; }
+.slot-btn.is-member { border-style: dashed; }
+.slot-btn.is-head { }
+/* 묶음별 색상: 테두리·배경은 기본, 글자·배지만 같은 색 */
+.slot-btn.bcol-0 .slot-name { color: #d8b4fe; }
+.slot-btn.bcol-1 .slot-name { color: #f9a8d4; }
+.slot-btn.bcol-2 .slot-name { color: #7dd3fc; }
+.slot-btn.bcol-3 .slot-name { color: #6ee7b7; }
+.slot-btn.bcol-4 .slot-name { color: #fcd34d; }
+.badge.bcol-0 { background: rgba(168, 85, 247, 0.28); color: #e9d5ff; }
+.badge.bcol-1 { background: rgba(244, 114, 182, 0.28); color: #fbcfe8; }
+.badge.bcol-2 { background: rgba(56, 189, 248, 0.28); color: #bae6fd; }
+.badge.bcol-3 { background: rgba(52, 211, 153, 0.28); color: #a7f3d0; }
+.badge.bcol-4 { background: rgba(251, 191, 36, 0.28); color: #fde68a; }
+.edit-tag.bcol-0 { color: #d8b4fe; }
+.edit-tag.bcol-1 { color: #f9a8d4; }
+.edit-tag.bcol-2 { color: #7dd3fc; }
+.edit-tag.bcol-3 { color: #6ee7b7; }
+.edit-tag.bcol-4 { color: #fcd34d; }
+.edit-row.brow-0 input[type="text"] { color: #d8b4fe; font-weight: 700; }
+.edit-row.brow-1 input[type="text"] { color: #f9a8d4; font-weight: 700; }
+.edit-row.brow-2 input[type="text"] { color: #7dd3fc; font-weight: 700; }
+.edit-row.brow-3 input[type="text"] { color: #6ee7b7; font-weight: 700; }
+.edit-row.brow-4 input[type="text"] { color: #fcd34d; font-weight: 700; }
+.slot-btn.is-selected { border: 2px solid var(--bundle); background: rgba(168, 85, 247, 0.18); }
+@keyframes starTwinkle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1.18);
+    text-shadow: 0 0 8px rgba(250, 204, 21, 0.95), 0 0 16px rgba(250, 204, 21, 0.65);
+  }
+  50% {
+    opacity: 0.28;
+    transform: scale(0.86);
+    text-shadow: none;
+  }
+}
+.slot-btn.is-me .slot-name::before {
+  content: "★";
+  display: inline-block;
+  margin-right: 4px;
+  color: #facc15;
+  animation: starTwinkle 1.1s ease-in-out infinite;
+}
+
+.slot-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.slot-num {
+  flex-shrink: 0;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.slot-num.rh { background: var(--rh); }
+.slot-num.lh { background: var(--lh); }
+.slot-name {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.slot-badges { display: flex; flex-wrap: wrap; gap: 4px; padding-left: 28px; }
+.badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.badge.bundle { background: rgba(168, 85, 247, 0.25); color: #e9d5ff; }
+.badge.off { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+.badge.excl { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+.badge.alt { background: rgba(56, 189, 248, 0.25); color: #bae6fd; }
+.grp-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.grp-tag { flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--accent); min-width: 40px; }
+.grp-row input { flex: 1; min-width: 0; }
+
+.chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+/* Schedule Editor */
+.sched-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.sched-row.now { border-color: var(--ok); background: rgba(34, 197, 94, 0.1); }
+.sched-row.is-off { opacity: 0.55; }
+.sched-times {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+.sched-tilde { color: var(--ink-muted); font-size: 13px; font-weight: 700; }
+.sched-opts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 6px;
+  align-items: center;
+}
+.sched-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 11px;
+}
+.sched-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+  font-weight: 700;
+}
+.sched-badge.off { background: rgba(148, 163, 184, 0.16); color: var(--ink-muted); }
+.sched-badge.pause { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+.sched-detail {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sched-detail-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.sched-detail input[type="text"],
+.sched-detail input[type="date"] {
+  min-height: 34px;
+  padding: 5px 8px;
+  font-size: 12.5px;
+  color-scheme: dark;
+}
+.sched-row input[type="time"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 8px;
+  font-size: 13.5px;
+  color-scheme: dark;
+}
+.sched-row select { min-height: 36px; padding: 5px 8px; font-size: 13px; }
+/* Weekly Cycle */
+.cycle-week-row {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.cycle-week-row.now { border-color: var(--ok); background: rgba(34, 197, 94, 0.12); }
+.cycle-week-lbl { font-size: 12.5px; font-weight: 800; color: var(--ink-soft); }
+.cycle-week-row.now .cycle-week-lbl { color: #86efac; }
+.cycle-badge-now {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.25);
+  color: #bbf7d0;
+  white-space: nowrap;
+}
+.day-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.day-pill {
+  min-height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.day-pill.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.day-pill.wknd.on {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: #111827;
+}
+.rot-lbl {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+.rot-lbl input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* Workers Editor */
+.edit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.edit-row.is-off { opacity: 0.5; }
+.edit-row input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--accent); }
+.edit-tag {
+  flex-shrink: 0;
+  min-width: 44px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.edit-row input[type="text"] {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 8px;
+}
+
+/* Bottom Tab Bar */
+.tabs {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: rgba(15, 20, 25, 0.96);
+  border-top: 1px solid var(--line);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  z-index: 20;
+}
+.tab-btn {
+  min-height: 46px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tab-btn.active { background: var(--surface-2); color: #fff; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: #243040;
+  color: #fff;
+  border: 1px solid #3f526a;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 30;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TAB 1: 순환 보드 -->
+  <section class="tab-view active" id="viewBoard">
+    <div class="banner">
+      <div class="banner-top">
+        <div>
+          <div class="banner-pos" id="bannerPos">-</div>
+          <div class="banner-sub" id="bannerSub">시간표 연동 대기</div>
+        </div>
+        <button type="button" class="sync-pill" id="btnSync">시간표 연동</button>
+      </div>
+      <div class="banner-controls">
+        <div class="field">
+          <label for="selHighlight">강조 작업자 (★ 표시)</label>
+          <select id="selHighlight"></select>
+        </div>
+        <div class="row" style="padding-top:16px;">
+          <button type="button" class="btn sm" id="btnPrev">◀</button>
+          <button type="button" class="btn sm" id="btnNow">현재</button>
+          <button type="button" class="btn sm" id="btnNext">▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1·2. 순환 순서 + 지정 작업순서 (통합 접기/펼치기) -->
+    <div class="card">
+      <div class="seq-head-row">
+        <h2 style="margin:0; font-size:13.5px; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">순환 · 지정 작업순서 설정</h2>
+        <button type="button" class="btn sm seq-toggle" id="btnToggleCustom">접기 ▲</button>
+      </div>
+      <div id="customBody" style="margin-top:10px; display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <div style="font-size:12px; font-weight:700; color:var(--ink-soft); margin-bottom:6px;">1. 순환 순서 (기본 로테이션)</div>
+          <div class="grid-4" id="patternRow">
+            <button type="button" class="pat-btn" data-pat="cross-down">X교차 ↓</button>
+            <button type="button" class="pat-btn" data-pat="cw">시계 ↻</button>
+            <button type="button" class="pat-btn" data-pat="ccw">반시계 ↺</button>
+            <button type="button" class="pat-btn" data-pat="cross-up">X교차 ↑</button>
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--line); padding-top:10px;">
+          <label class="seq-head">
+            <input type="checkbox" id="chkCustom">
+            <span>2. 지정 작업순서 (켜면 입력한 순서 그대로 순환)</span>
+          </label>
+          <div id="customGroups"></div>
+          <div class="row" style="margin-top:6px;">
+            <button type="button" class="btn sm" id="btnAddGroup">＋ 지정 작업 추가</button>
+            <button type="button" class="btn primary sm" style="min-height:40px; flex-shrink:0;" id="btnApplyCustom">적용</button>
+          </div>
+          <div class="seq-status" id="seqStatus"></div>
+        </div>
+        <div style="border-top:1px solid var(--line); padding-top:10px;">
+          <!-- 3. 일반작업 / 묶음 작업 -->
+          <div class="mode-bar" style="margin:0;">
+            <button type="button" class="mode-btn active" id="btnModeOff">일반 / OFF 모드</button>
+            <button type="button" class="mode-btn" id="btnModeBundle">묶음 설정 모드</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group-bar" id="bundleBar">
+      <span id="bundleSelText">묶을 칸 2개 이상 선택</span>
+      <div class="row">
+        <button type="button" class="btn sm" id="btnBundleCancel">취소</button>
+        <button type="button" class="btn purple sm" id="btnBundleSave">묶기</button>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="zone">
+        <div class="zone-head rh"><span>RH</span><span id="rhCountLabel">0명</span></div>
+        <div id="rhCol" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+      <div class="zone">
+        <div class="zone-head lh"><span>LH</span><span id="lhCountLabel">0명</span></div>
+        <div id="lhCol" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+    </div>
+
+    <div class="card" id="standbyCard">
+      <h2 id="standbyTitle">순환 대기 중</h2>
+      <div class="chip-list" id="standbyList"></div>
+    </div>
+
+    <div class="card" id="bundleListCard" style="display:none;">
+      <h2>묶음 작업 목록</h2>
+      <div id="bundleList" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 작업 시간 -->
+  <section class="tab-view" id="viewSched">
+    <div class="card">
+      <h2>4. 작업 시간 (단독 편집)</h2>
+      <p class="desc">각 시간 구간마다 ON/OFF · 이름 · 반복 주기(1~8주) · 요일 · 일시중지를 따로 지정합니다.</p>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <button type="button" class="btn primary" id="btnFilterAll">전체 보기</button>
+        <button type="button" class="btn" id="btnFilterToday">오늘 적용만</button>
+      </div>
+      <div class="seq-status" id="schedSummary" style="margin-bottom:8px;"></div>
+      <div id="schedRows" style="display:flex; flex-direction:column; gap:6px;"></div>
+      <div class="grid-2" style="margin-top:8px;">
+        <button type="button" class="btn primary" id="btnAddRow">+ 구간 추가</button>
+        <button type="button" class="btn" id="btnSortRows">시간순 정렬</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>시간표 가져오기 / 내보내기 (JSON)</h2>
+      <p class="desc">자체 시간표 JSON 또는 웨이크미 프리셋·백업 JSON을 불러올 수 있습니다.</p>
+      <div class="grid-2">
+        <label class="btn" style="display:flex; align-items:center; justify-content:center;">
+          가져오기
+          <input type="file" id="inpImportFile" accept=".json,application/json" style="display:none;">
+        </label>
+        <button type="button" class="btn" id="btnExportJson">내보내기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 작업자 · 로그 -->
+  <section class="tab-view" id="viewWorkers">
+    <div class="card">
+      <div class="seq-head-row">
+        <h2 style="margin:0; font-size:13.5px; font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">투입 인원 · 시작 로그</h2>
+        <button type="button" class="btn sm seq-toggle" id="btnToggleWorkerTop">접기 ▲</button>
+      </div>
+      <div id="workerTopBody" style="margin-top:10px; display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <div style="font-size:12px; font-weight:700; color:var(--ink-soft); margin-bottom:6px;">투입 인원 설정</div>
+          <div class="grid-3" style="margin-bottom:8px;">
+            <div class="field">
+              <label for="inpRh">RH 인원</label>
+              <input type="number" id="inpRh" min="1" max="30">
+            </div>
+            <div class="field">
+              <label for="inpLh">LH 인원</label>
+              <input type="number" id="inpLh" min="1" max="30">
+            </div>
+            <div class="field">
+              <label for="inpTotal">전체</label>
+              <input type="number" id="inpTotal" readonly>
+            </div>
+          </div>
+          <button type="button" class="btn primary" style="width:100%;" id="btnApplyCount">인원 적용</button>
+        </div>
+        <div style="border-top:1px solid var(--line); padding-top:10px;">
+          <div style="font-size:12px; font-weight:700; color:var(--ink-soft); margin-bottom:4px;">일별 첫 시작 로그</div>
+          <p class="desc">날짜별 임의 예측 대신, 하루 한 번 실제 첫 시작 위치·작업자를 기록합니다.</p>
+          <button type="button" class="btn primary" style="width:100%; margin-bottom:8px;" id="btnLogStart">오늘 첫 시작 기록</button>
+          <div id="logList" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>5. 작업자 명단 (보드와 실시간 연동)</h2>
+      <p class="desc">순환 보드의 현재 배정 순서·묶음 표기가 그대로 반영됩니다.</p>
+      <div id="workerList" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>이름 일괄 붙여넣기</h2>
+      <textarea id="bulkNames" placeholder="줄바꿈으로 구분해 입력&#10;작업자 1&#10;작업자 2"></textarea>
+      <button type="button" class="btn" style="width:100%; margin-top:8px;" id="btnBulkApply">순서대로 이름 적용</button>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <button type="button" class="tab-btn active" data-tab="viewBoard">순환 보드</button>
+  <button type="button" class="tab-btn" data-tab="viewSched">작업 시간</button>
+  <button type="button" class="tab-btn" data-tab="viewWorkers">작업자 · 로그</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const safeParse = (s, fb) => { try { const v = JSON.parse(s); return v == null ? fb : v; } catch { return fb; } };
+
+  const KEYS = {
+    meta: "v3_meta",
+    offSlots: "v3_off_slots",
+    bundles: "v3_bundles",
+    logs: "v3_logs",
+    cycle: "v3_cycle",
+    dayRot: "v3_day_rot",
+    schedRows: "v3_sched_rows",
+    worker: id => `v3_w_${id}`,
+  };
+
+  const DEFAULT_SCHED_A = [
+    { id: "a1", start: "08:00", end: "09:00", kind: "작업", rot: true },
+    { id: "a2", start: "09:00", end: "10:00", kind: "작업", rot: true },
+    { id: "a3", start: "10:10", end: "11:10", kind: "작업", rot: true },
+    { id: "a4", start: "11:10", end: "12:10", kind: "작업", rot: true },
+    { id: "a5", start: "13:00", end: "14:00", kind: "작업", rot: true },
+    { id: "a6", start: "14:00", end: "15:00", kind: "작업", rot: true },
+  ];
+  const DEFAULT_SCHED_B = [
+    { id: "b1", start: "15:40", end: "16:50", kind: "작업", rot: true },
+    { id: "b2", start: "16:50", end: "17:50", kind: "작업", rot: true },
+    { id: "b3", start: "18:00", end: "19:00", kind: "작업", rot: true },
+    { id: "b4", start: "19:00", end: "20:00", kind: "작업", rot: true },
+    { id: "b5", start: "20:40", end: "21:40", kind: "작업", rot: true },
+    { id: "b6", start: "21:40", end: "22:40", kind: "작업", rot: true },
+    { id: "b7", start: "22:50", end: "23:50", kind: "작업", rot: true },
+    { id: "b8", start: "23:50", end: "00:30", kind: "작업", rot: true },
+  ];
+
+  let meta = Object.assign({
+    rhCount: 6,
+    lhCount: 5,
+    pattern: "cross-down",
+    customEnabled: false,
+    customRaw: "",
+    customGroups: [],
+    autoSync: true,
+    preset: "B",
+    myWorkerId: "0",
+    step: 0,
+  }, safeParse(localStorage.getItem(KEYS.meta), {}));
+
+  let boardMode = "off"; // "off" | "bundle"
+  let bundleSel = [];
+  let toastTimer = null;
+
+  const totalSlots = () => meta.rhCount + meta.lhCount;
+  const saveMeta = () => localStorage.setItem(KEYS.meta, JSON.stringify(meta));
+  const loadOffSlots = () => new Set(safeParse(localStorage.getItem(KEYS.offSlots), []));
+  const getCustomGroups = () => {
+    const g = (Array.isArray(meta.customGroups) ? meta.customGroups : []).map(s => String(s || "").trim());
+    if (g.length) return g;
+    return (meta.customRaw || "").trim() ? [meta.customRaw.trim()] : [];
+  };
+  let customGroupDraft = null;
+  const saveOffSlots = s => localStorage.setItem(KEYS.offSlots, JSON.stringify([...s]));
+  const loadBundles = () => {
+    const arr = safeParse(localStorage.getItem(KEYS.bundles), []);
+    return Array.isArray(arr) ? arr : [];
+  };
+  const saveBundles = arr => localStorage.setItem(KEYS.bundles, JSON.stringify(arr));
+  const loadLogs = () => {
+    const arr = safeParse(localStorage.getItem(KEYS.logs), []);
+    return Array.isArray(arr) ? arr : [];
+  };
+  const saveLogs = arr => localStorage.setItem(KEYS.logs, JSON.stringify(arr.slice(0, 60)));
+
+  function todayYmd() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+  const DAY_LABELS = ["", "월", "화", "수", "목", "금", "토", "일"];
+  function offsetLabel(off) {
+    if (off === 0) return "이번 주 시작";
+    if (off === 1) return "다음 주 시작";
+    return `${off}주 뒤 시작`;
+  }
+  function describeDays(days) {
+    const s = [...new Set((days || []).map(Number).filter(n => n >= 1 && n <= 7))].sort((a, b) => a - b);
+    if (s.length === 0 || s.length === 7) return "매일";
+    if (s.join(",") === "1,2,3,4,5") return "평일(월~금)";
+    if (s.join(",") === "6,7") return "주말(토·일)";
+    return s.map(d => DAY_LABELS[d]).join("·");
+  }
+  function loadCycle() {
+    const d = safeParse(localStorage.getItem(KEYS.cycle), null);
+    const base = { enabled: false, weeks: 2, weekOffset: 0, days: [1, 2, 3, 4, 5], startDate: todayYmd(), weekPresets: ["A", "B"] };
+    if (!d || typeof d !== "object") return base;
+    const weeks = Math.max(1, Math.min(8, Number(d.weeks) || 2));
+    const weekOffset = Math.max(0, Math.min(weeks - 1, Number(d.weekOffset) || 0));
+    const days = Array.isArray(d.days)
+      ? [...new Set(d.days.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 7))].sort((a, b) => a - b)
+      : [1, 2, 3, 4, 5];
+    const wp = Array.isArray(d.weekPresets) ? d.weekPresets.slice(0, 8) : [];
+    while (wp.length < weeks) wp.push(wp.length % 2 === 0 ? "A" : "B");
+    return {
+      enabled: !!d.enabled,
+      weeks,
+      weekOffset,
+      days,
+      startDate: /^\d{4}-\d{2}-\d{2}$/.test(String(d.startDate || "")) ? d.startDate : todayYmd(),
+      weekPresets: wp.slice(0, weeks).map(p => (p === "B" || p === "OFF") ? p : "A"),
+    };
+  }
+  function saveCycle(c) {
+    localStorage.setItem(KEYS.cycle, JSON.stringify(c));
+  }
+  function getActiveCycleInfo(now) {
+    const c = loadCycle();
+    if (!c.enabled) {
+      return { cycle: c, auto: false, weekNum: null, preset: meta.preset, isDayOff: false };
+    }
+    const isoDay = now.getDay() === 0 ? 7 : now.getDay(); // 1=월..7=일
+    const isDayOff = c.days.length > 0 && !c.days.includes(isoDay);
+    const [sy, sm, sd] = c.startDate.split("-").map(Number);
+    const startUtc = Date.UTC(sy, sm - 1, sd);
+    const nowUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.floor((nowUtc - startUtc) / 86400000);
+    const rawWeek = Math.floor(diffDays / 7) - c.weekOffset;
+    const weekIdx = ((rawWeek % c.weeks) + c.weeks) % c.weeks;
+    const preset = isDayOff ? "OFF" : (c.weekPresets[weekIdx] || "A");
+    return {
+      cycle: c,
+      auto: true,
+      weekNum: weekIdx + 1,
+      preset,
+      isDayOff,
+    };
+  }
+
+  function loadWorker(id) {
+    const d = safeParse(localStorage.getItem(KEYS.worker(id)), null);
+    if (d && typeof d === "object") {
+      return { id: String(id), name: d.name || `작업자 ${Number(id) + 1}`, on: d.on !== false };
+    }
+    return { id: String(id), name: `작업자 ${Number(id) + 1}`, on: true };
+  }
+  function saveWorker(w) {
+    localStorage.setItem(KEYS.worker(w.id), JSON.stringify({ id: w.id, name: w.name, on: w.on !== false }));
+  }
+
+  let schedFilterToday = false;
+  function loadSched() {
+    const saved = safeParse(localStorage.getItem(KEYS.schedRows), null);
+    if (Array.isArray(saved) && saved.length > 0) return saved;
+    return DEFAULT_SCHED_A.map(r => ({ ...r, enabled: true, paused: false, pauseUntil: "", override: true, weeks: 1, startDate: todayYmd(), days: [] }));
+  }
+  function saveSched(rows) {
+    localStorage.setItem(KEYS.schedRows, JSON.stringify(rows));
+  }
+
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
+  // ---- LAYER 3 HELPER: bundle map ----
+  function getBundleMap() {
+    const heads = new Map();
+    const memberOf = new Map();
+    const N = totalSlots();
+    for (const b of loadBundles()) {
+      const h = Number(b.head);
+      const ms = (b.members || []).map(Number).filter(m => m >= 0 && m < N && m !== h);
+      if (h >= 0 && h < N && ms.length > 0) {
+        heads.set(h, ms);
+        ms.forEach(m => memberOf.set(m, h));
+      }
+    }
+    return { heads, memberOf };
+  }
+
+  // ---- LAYER 1 & 2: sequence builder ----
+  function buildDefaultSeq() {
+    const R = Array.from({ length: meta.rhCount }, (_, i) => i);
+    const L = Array.from({ length: meta.lhCount }, (_, i) => meta.rhCount + i);
+    const Rr = R.slice().reverse();
+    const Lr = L.slice().reverse();
+    if (meta.pattern === "cw") return Rr.concat(L);
+    if (meta.pattern === "ccw") return R.concat(Lr);
+    if (meta.pattern === "cross-up") return Rr.concat(Lr);
+    return R.concat(L);
+  }
+
+  function parseCustomSeq(raw) {
+    const N = totalSlots();
+    const tokens = String(raw || "").split(/[,→>\s]+/).map(t => t.trim()).filter(Boolean);
+    const seq = [];
+    for (const t of tokens) {
+      if (/^(쉼|휴식|휴|rest|off|-)$/i.test(t)) {
+        seq.push({ type: "rest", label: "쉼" });
+        continue;
+      }
+      if (t.includes("/")) {
+        const nums = t.split("/").map(x => parseInt(x, 10)).filter(n => n >= 1 && n <= N);
+        if (nums.length > 0) {
+          seq.push({ type: "slot", idx: nums[0] - 1, label: nums.join("/") });
+        }
+        continue;
+      }
+      const n = parseInt(t, 10);
+      if (n >= 1 && n <= N) {
+        seq.push({ type: "slot", idx: n - 1, label: String(n) });
+      }
+    }
+    if (seq.length === 0) return { prefix: [], cycle: [], usedSlots: new Set(), valid: false };
+
+    // Detect rho-loop if the very last token repeats an earlier one (e.g. 2,3,4,5,6,9,10,11,3)
+    let prefix = [];
+    let cycle = seq;
+    const last = seq[seq.length - 1];
+    const matchIdx = seq.slice(0, -1).findIndex(x => x.type === last.type && x.idx === last.idx && x.label === last.label);
+    if (matchIdx >= 0 && seq.length >= 2) {
+      prefix = seq.slice(0, matchIdx);
+      cycle = seq.slice(matchIdx, -1);
+    }
+    const usedSlots = new Set();
+    prefix.concat(cycle).forEach(x => { if (x.type === "slot") usedSlots.add(x.idx); });
+    return { prefix, cycle, usedSlots, valid: cycle.length > 0 };
+  }
+
+  function resolveSequence() {
+    if (meta.customEnabled) {
+      const raws = getCustomGroups();
+      const groups = raws.map(raw => parseCustomSeq(raw)).filter(g => g.valid);
+      if (groups.length > 0) {
+        const usedSlots = new Set();
+        groups.forEach(g => g.usedSlots.forEach(i => usedSlots.add(i)));
+        return { isCustom: true, groups, usedSlots };
+      }
+    }
+    const off = loadOffSlots();
+    const { memberOf } = getBundleMap();
+    const raw = buildDefaultSeq().filter(idx => !off.has(idx) && !memberOf.has(idx));
+    const cycle = raw.map(idx => ({ type: "slot", idx, label: String(idx + 1) }));
+    const usedSlots = new Set(raw);
+    return { isCustom: false, groups: [{ prefix: [], cycle, usedSlots, valid: cycle.length > 0 }], usedSlots };
+  }
+
+  // ---- LAYER 4: schedule -> step ----
+  const toMin = hhmm => {
+    const [h, m] = String(hhmm || "00:00").split(":").map(Number);
+    return (h || 0) * 60 + (m || 0);
+  };
+
+  const openRowIds = new Set();
+
+  function isRowActiveToday(r, now) {
+    if (!r) return false;
+    if (r.enabled === false) return false;
+    const today = todayYmd();
+    if (r.paused === true) {
+      const until = String(r.pauseUntil || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || today <= until) return false;
+    }
+    if (r.override === true) {
+      const days = Array.isArray(r.days) ? r.days : [];
+      const isoDow = now.getDay() === 0 ? 7 : now.getDay();
+      if (days.length > 0 && !days.includes(isoDow)) return false;
+      const w = Math.max(1, Math.min(8, Number(r.weeks) || 1));
+      if (w > 1 && /^\d{4}-\d{2}-\d{2}$/.test(String(r.startDate || ""))) {
+        const [sy, sm, sd] = r.startDate.split("-").map(Number);
+        const startUtc = Date.UTC(sy, sm - 1, sd);
+        const nowUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        const diffDays = Math.floor((nowUtc - startUtc) / 86400000);
+        const mod = ((Math.floor(diffDays / 7) % w) + w) % w;
+        if (mod !== 0) return false;
+      }
+    }
+    return true;
+  }
+
+  function rowBadges(r, now) {
+    const list = [];
+    if (r.label) list.push({ text: r.label, cls: "" });
+    if (r.enabled === false) list.push({ text: "OFF", cls: "off" });
+    else if (r.paused === true) {
+      const until = /^\d{4}-\d{2}-\d{2}$/.test(String(r.pauseUntil || "")) ? ` ~${r.pauseUntil}` : "";
+      list.push({ text: `일시중지${until}`, cls: "pause" });
+    }
+    if (r.override === true) {
+      const w = Math.max(1, Math.min(8, Number(r.weeks) || 1));
+      const wTxt = w <= 1 ? "매주" : `${w}주마다`;
+      const dTxt = describeDays(Array.isArray(r.days) ? r.days : []);
+      const ok = isRowActiveToday(r, now);
+      list.push({ text: `${wTxt} · ${dTxt}${ok ? "" : " (오늘 미적용)"}`, cls: ok ? "" : "off" });
+    }
+    return list;
+  }
+
+  function computeSchedState(rows, now) {
+    if (!rows || rows.length === 0) return { mode: "empty", step: 0, rowIdx: -1, text: "시간표 없음" };
+    const activeRows = [];
+    rows.forEach((r, i) => {
+      if (isRowActiveToday(r, now)) activeRows.push({ i, r });
+    });
+    if (activeRows.length === 0) return { mode: "empty", step: 0, rowIdx: -1, text: "오늘 적용 구간 없음" };
+    const norm = [];
+    let prev = -1;
+    activeRows.forEach(({ i, r }) => {
+      let s = toMin(r.start);
+      let e = toMin(r.end);
+      if (prev >= 0 && s < prev) s += 1440;
+      if (e <= s) e += 1440;
+      while (prev >= 0 && e < prev) { s += 1440; e += 1440; }
+      norm.push({ i, s, e, r });
+      prev = s;
+    });
+    const nowM0 = now.getHours() * 60 + now.getMinutes();
+    const start0 = norm[0].s;
+    const endLast = norm[norm.length - 1].e;
+    let nowM = nowM0;
+    if (endLast >= 1440 && nowM0 < start0 && nowM0 + 1440 <= endLast) nowM = nowM0 + 1440;
+
+    let rotStep = 0;
+    for (let k = 0; k < norm.length; k++) {
+      const it = norm[k];
+      if (nowM >= it.s && nowM < it.e) {
+        const lbl = it.r.label ? ` ${it.r.label}` : "";
+        if (it.r.kind === "작업") {
+          return { mode: "work", step: rotStep, rowIdx: it.i, text: `${it.r.start}~${it.r.end}${lbl} 작업 중` };
+        }
+        return { mode: "break", step: rotStep, rowIdx: it.i, text: `${it.r.start}~${it.r.end}${lbl} ${it.r.kind}` };
+      }
+      if (k + 1 < norm.length && nowM >= it.e && nowM < norm[k + 1].s) {
+        return { mode: "break", step: rotStep, rowIdx: it.i, text: `휴식/식사 중 (${norm[k + 1].r.start} 재개)` };
+      }
+      if (nowM >= it.e && it.r.rot) {
+        rotStep++;
+      }
+    }
+    if (nowM < start0) return { mode: "before", step: 0, rowIdx: -1, text: `시업 전 (${norm[0].r.start} 시작)` };
+    return { mode: "after", step: rotStep, rowIdx: -1, text: "금일 작업 종료" };
+  }
+
+  function loadDayRot() {
+    const base = { enabled: true, baseDate: todayYmd(), manualDate: "", manualOffset: 0 };
+    const d = safeParse(localStorage.getItem(KEYS.dayRot), base);
+    return {
+      enabled: d.enabled !== false,
+      baseDate: /^\d{4}-\d{2}-\d{2}$/.test(String(d.baseDate || "")) ? d.baseDate : todayYmd(),
+      manualDate: /^\d{4}-\d{2}-\d{2}$/.test(String(d.manualDate || "")) ? d.manualDate : "",
+      manualOffset: Number.isFinite(Number(d.manualOffset)) ? Number(d.manualOffset) : 0,
+    };
+  }
+  const saveDayRot = d => localStorage.setItem(KEYS.dayRot, JSON.stringify(d));
+
+  function countOperatingDays(baseYmd, targetYmd, activeDays) {
+    if (!baseYmd || !targetYmd || baseYmd === targetYmd) return 0;
+    const [by, bm, bd] = baseYmd.split("-").map(Number);
+    const [ty, tm, td] = targetYmd.split("-").map(Number);
+    const startUtc = Date.UTC(by, bm - 1, bd);
+    const endUtc = Date.UTC(ty, tm - 1, td);
+    const dir = endUtc > startUtc ? 1 : -1;
+    const hasFilter = Array.isArray(activeDays) && activeDays.length > 0;
+    let count = 0;
+    for (let t = startUtc + dir * 86400000; dir > 0 ? t <= endUtc : t >= endUtc; t += dir * 86400000) {
+      const dt = new Date(t);
+      const isoDow = dt.getUTCDay() === 0 ? 7 : dt.getUTCDay();
+      if (!hasFilter || activeDays.includes(isoDow)) count += dir;
+    }
+    return count;
+  }
+
+  function computeDayOffset(now) {
+    const dr = loadDayRot();
+    const today = todayYmd();
+    let autoOff = 0;
+    if (dr.enabled) {
+      const activeDays = Array.isArray(dr.days) && dr.days.length ? dr.days : [1, 2, 3, 4, 5, 6];
+      autoOff = countOperatingDays(dr.baseDate, today, activeDays);
+    }
+    const manualOff = dr.manualDate === today ? dr.manualOffset : 0;
+    return { autoOff, manualOff, total: autoOff + manualOff, dr };
+  }
+
+  // ---- SINGLE PURE ROTATION ENGINE ----
+  function computeState(step) {
+    const N = totalSlots();
+    const seq = resolveSequence();
+    const offSet = loadOffSlots();
+
+    // 작업자는 자기 번호 칸에 소속된다. 자기 칸이 OFF거나 본인이 OFF면 순환에서 빠진다.
+    const all = [];
+    for (let i = 0; i < N; i++) all.push(loadWorker(String(i)));
+    const isOffWorker = w => !w.on || offSet.has(Number(w.id));
+    const effStep = Math.max(0, step);
+
+    const slotToWorker = new Map();
+    const restWorkers = [];
+    const standby = [];
+    const groupOfSlot = new Map();
+    const placedIds = new Set();
+
+    // 지정 작업은 그룹별로 따로 돈다 (예: 2~11반 / 1·7·8반)
+    seq.groups.forEach((g, gi) => {
+      const posList = g.prefix.concat(g.cycle);
+      const P = g.prefix.length;
+      const C = g.cycle.length;
+      const homeOf = new Map();
+      posList.forEach((p, i) => {
+        if (p.type !== "slot") return;
+        if (!groupOfSlot.has(p.idx)) groupOfSlot.set(p.idx, gi);
+        if (!homeOf.has(String(p.idx))) homeOf.set(String(p.idx), i);
+      });
+
+      all.forEach(w => {
+        if (isOffWorker(w)) return;
+        const h = homeOf.get(w.id);
+        if (h === undefined) return;
+        let target = h;
+        if (h >= P && C > 0) target = P + (((h - P) + effStep) % C);
+        const p = posList[target];
+        if (!p) { standby.push(w); placedIds.add(w.id); return; }
+        if (p.type === "rest") { restWorkers.push(w); placedIds.add(w.id); return; }
+        if (slotToWorker.has(p.idx)) { standby.push(w); placedIds.add(w.id); return; }
+        slotToWorker.set(p.idx, w);
+        placedIds.add(w.id);
+      });
+    });
+
+    all.forEach(w => {
+      if (isOffWorker(w) || placedIds.has(w.id)) return;
+      standby.push(w);
+    });
+
+    return { seq, slotToWorker, restWorkers, standby, workers: all.filter(w => !isOffWorker(w)), all, offSet, groupOfSlot };
+  }
+
+  // ---- RENDERERS ----
+  function renderAll() {
+    const now = new Date();
+    const dayOffInfo = computeDayOffset(now);
+    const schedState = computeSchedState(loadSched(), now);
+    if (meta.autoSync) meta.step = Math.max(0, schedState.step + dayOffInfo.total);
+    const state = computeState(meta.step);
+    const bmap = getBundleMap();
+    const offSet = loadOffSlots();
+
+    renderBanner(schedState, state, bmap, null, dayOffInfo);
+    renderBoard(state, bmap, offSet);
+    renderSched(schedState, null);
+    renderWorkers(state, bmap);
+  }
+
+  function renderBanner(schedState, state, bmap, cycleInfo, dayOffInfo) {
+    const syncBtn = $("btnSync");
+    syncBtn.classList.toggle("on", !!meta.autoSync);
+    syncBtn.textContent = meta.autoSync ? "연동 ON" : "수동 모드";
+
+    const sel = $("selHighlight");
+    sel.innerHTML = "";
+    for (let i = 0; i < totalSlots(); i++) {
+      const w = loadWorker(String(i));
+      const opt = document.createElement("option");
+      opt.value = w.id;
+      opt.textContent = w.name;
+      sel.appendChild(opt);
+    }
+    sel.value = meta.myWorkerId;
+
+    const targetW = loadWorker(meta.myWorkerId);
+    let found = null;
+    state.slotToWorker.forEach((w, idx) => {
+      if (w.id === targetW.id) found = idx;
+    });
+
+    if (found !== null) {
+      const members = bmap.heads.get(found);
+      const tag = members ? `${found + 1}/${members.map(m => m + 1).join("/")}` : `${found + 1}번`;
+      $("bannerPos").textContent = `${tag} · ${targetW.name}`;
+    } else if (state.restWorkers.some(w => w.id === targetW.id)) {
+      $("bannerPos").textContent = `쉼 · ${targetW.name}`;
+    } else if (!targetW.on) {
+      $("bannerPos").textContent = `OFF · ${targetW.name}`;
+    } else {
+      $("bannerPos").textContent = `순환 대기 · ${targetW.name}`;
+    }
+    const cycleTag = cycleInfo && cycleInfo.auto
+      ? `${cycleInfo.weekNum}/${cycleInfo.cycle.weeks}주차 (${cycleInfo.preset === "OFF" ? "휴무" : `시간표 ${cycleInfo.preset}`}) · `
+      : "";
+    const dayTag = dayOffInfo && dayOffInfo.total !== 0
+      ? ` · 일자보정 ${dayOffInfo.total > 0 ? "+" : ""}${dayOffInfo.total}`
+      : (dayOffInfo && dayOffInfo.manualOff !== 0 ? ` · 수동보정 ${dayOffInfo.manualOff > 0 ? "+" : ""}${dayOffInfo.manualOff}` : "");
+    $("bannerSub").textContent = `${cycleTag}${schedState.text} · 교대 step ${meta.step}${dayTag}`;
+  }
+
+  function renderCustomGroups() {
+    const box = $("customGroups");
+    if (!box) return;
+    if (customGroupDraft === null) customGroupDraft = getCustomGroups();
+    if (customGroupDraft.length === 0) customGroupDraft = [""];
+    const rows = box.querySelectorAll(".grp-row");
+    const sameCount = rows.length === customGroupDraft.length;
+    const ae = document.activeElement;
+    if (sameCount && ae && ae.tagName === "INPUT" && box.contains(ae)) {
+      // 입력 중에는 다시 그리지 않는다
+      return;
+    }
+    box.innerHTML = "";
+    customGroupDraft.forEach((raw, i) => {
+      const r = document.createElement("div");
+      r.className = "grp-row";
+      const tag = document.createElement("span");
+      tag.className = "grp-tag";
+      tag.textContent = `지정 ${i + 1}`;
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "grp-inp";
+      inp.placeholder = i === 0 ? "예: 2,3,4,5,6,9,10,11,3" : "예: 1,7,8";
+      inp.value = raw;
+      inp.addEventListener("input", () => { customGroupDraft[i] = inp.value; });
+      r.appendChild(tag);
+      r.appendChild(inp);
+      if (customGroupDraft.length > 1) {
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "btn sm";
+        del.textContent = "삭제";
+        del.addEventListener("click", () => {
+          customGroupDraft.splice(i, 1);
+          renderCustomGroups();
+        });
+        r.appendChild(del);
+      }
+      box.appendChild(r);
+    });
+  }
+
+  function renderBoard(state, bmap, offSet) {
+    document.querySelectorAll("#patternRow .pat-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.pat === meta.pattern);
+    });
+    $("chkCustom").checked = !!meta.customEnabled;
+
+    if (state.seq.isCustom) {
+      const parts = state.seq.groups.map(g => {
+        const pTxt = g.prefix.length ? `도입: ${g.prefix.map(x => x.label).join(" → ")} · ` : "";
+        return `${pTxt}반복: ${g.cycle.map(x => x.label).join(" → ")}`;
+      });
+      $("seqStatus").textContent = state.seq.groups.length > 1
+        ? parts.map((t, i) => `[지정 ${i + 1}] ${t}`).join("  /  ")
+        : parts[0];
+    } else {
+      $("seqStatus").textContent = "기본 로테이션 순서 적용 중";
+    }
+    renderCustomGroups();
+
+    $("btnModeOff").classList.toggle("active", boardMode === "off");
+    $("btnModeBundle").classList.toggle("active", boardMode === "bundle");
+    $("bundleBar").classList.toggle("show", boardMode === "bundle");
+    $("bundleSelText").textContent = bundleSel.length
+      ? `선택: ${bundleSel.map(i => `${i + 1}번`).join(" + ")}`
+      : "묶을 칸 2개 이상 선택";
+
+    $("rhCountLabel").textContent = `${meta.rhCount}명`;
+    $("lhCountLabel").textContent = `${meta.lhCount}명`;
+
+    const rhCol = $("rhCol");
+    const lhCol = $("lhCol");
+    rhCol.innerHTML = "";
+    lhCol.innerHTML = "";
+
+    const N = totalSlots();
+    const bundleIndexOf = new Map();
+    loadBundles().forEach((b, i) => bundleIndexOf.set(Number(b.head), i));
+    for (let idx = 0; idx < N; idx++) {
+      const isRh = idx < meta.rhCount;
+      const isOff = offSet.has(idx);
+      const isHead = bmap.heads.has(idx);
+      const isMember = bmap.memberOf.has(idx);
+      const isExcl = !state.seq.usedSlots.has(idx);
+      const directW = state.slotToWorker.get(idx) || null;
+      const showW = directW;
+      const bundleHead = isHead ? idx : (isMember ? bmap.memberOf.get(idx) : undefined);
+      const bIdx = bundleHead !== undefined && bundleIndexOf.has(bundleHead)
+        ? bundleIndexOf.get(bundleHead) % 5 : undefined;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "slot-btn"
+        + (isOff ? " is-off" : "")
+        + (isExcl ? " is-excl" : "")
+        + (isHead ? " is-head" : "")
+        + (isMember ? " is-member" : "")
+        + (bIdx !== undefined ? ` bcol-${bIdx}` : "")
+        + (bundleSel.includes(idx) ? " is-selected" : "")
+        + (showW && showW.id === meta.myWorkerId ? " is-me" : "");
+
+      const top = document.createElement("div");
+      top.className = "slot-top";
+      const num = document.createElement("span");
+      num.className = "slot-num " + (isRh ? "rh" : "lh");
+      num.textContent = String(idx + 1);
+      const nm = document.createElement("span");
+      nm.className = "slot-name";
+      if (showW) nm.textContent = showW.name;
+      else if (isOff) nm.textContent = "작업 OFF";
+      else if (isExcl) nm.textContent = "순환 제외";
+      else nm.textContent = "(빈자리)";
+      top.appendChild(num);
+      top.appendChild(nm);
+
+      const badges = document.createElement("div");
+      badges.className = "slot-badges";
+      if (isHead) {
+        const b = document.createElement("span");
+        b.className = "badge bundle" + (bIdx !== undefined ? ` bcol-${bIdx}` : "");
+        b.textContent = `+${bmap.heads.get(idx).map(m => m + 1).join("+")}`;
+        badges.appendChild(b);
+      } else if (isMember) {
+        const b = document.createElement("span");
+        b.className = "badge bundle" + (bIdx !== undefined ? ` bcol-${bIdx}` : "");
+        b.textContent = `→${bmap.memberOf.get(idx) + 1}번`;
+        badges.appendChild(b);
+      }
+      const gi = state.groupOfSlot ? state.groupOfSlot.get(idx) : undefined;
+      if (state.seq.isCustom && state.seq.groups.length > 1 && gi !== undefined && gi > 0) {
+        const b = document.createElement("span");
+        b.className = "badge alt";
+        b.textContent = `지정 ${gi + 1}`;
+        badges.appendChild(b);
+      }
+      if (isOff) {
+        const b = document.createElement("span");
+        b.className = "badge off";
+        b.textContent = "OFF";
+        badges.appendChild(b);
+      } else if (isExcl) {
+        const b = document.createElement("span");
+        b.className = "badge excl";
+        b.textContent = "제외";
+        badges.appendChild(b);
+      }
+
+      btn.appendChild(top);
+      if (badges.childNodes.length) btn.appendChild(badges);
+
+      btn.addEventListener("click", () => {
+        if (boardMode === "bundle") {
+          const p = bundleSel.indexOf(idx);
+          if (p >= 0) bundleSel.splice(p, 1);
+          else bundleSel.push(idx);
+          renderAll();
+          return;
+        }
+        const cur = loadOffSlots();
+        if (cur.has(idx)) { cur.delete(idx); showToast(`${idx + 1}번 작업 ON 했어요`); }
+        else { cur.add(idx); showToast(`${idx + 1}번 작업 OFF 했어요`); }
+        saveOffSlots(cur);
+        renderAll();
+      });
+
+      (isRh ? rhCol : lhCol).appendChild(btn);
+    }
+
+    const sCard = $("standbyCard");
+    const sList = $("standbyList");
+    sList.innerHTML = "";
+    const waiting = state.restWorkers.map(w => `쉼: ${w.name}`).concat(state.standby.map(w => w.name));
+    $("standbyTitle").textContent = `휴식 · 순환 대기 (${waiting.length}명)`;
+    if (waiting.length === 0) {
+      const c = document.createElement("span");
+      c.className = "chip";
+      c.textContent = "대기 인원 없음";
+      sList.appendChild(c);
+    } else {
+      waiting.forEach(txt => {
+        const c = document.createElement("span");
+        c.className = "chip";
+        c.textContent = txt;
+        sList.appendChild(c);
+      });
+    }
+
+    const bundles = loadBundles();
+    const bCard = $("bundleListCard");
+    const bList = $("bundleList");
+    bList.innerHTML = "";
+    bCard.style.display = bundles.length ? "block" : "none";
+    bundles.forEach((b, i) => {
+      const r = document.createElement("div");
+      r.className = "item-row";
+      const t = document.createElement("span");
+      t.textContent = `${b.head + 1}번 + ${b.members.map(m => `${m + 1}번`).join(" + ")}`;
+      t.style.color = ["#d8b4fe", "#f9a8d4", "#7dd3fc", "#6ee7b7", "#fcd34d"][i % 5];
+      t.style.fontWeight = "800";
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn danger sm";
+      del.textContent = "해제";
+      del.addEventListener("click", () => {
+        const cur = loadBundles();
+        cur.splice(i, 1);
+        saveBundles(cur);
+        renderAll();
+      });
+      r.appendChild(t);
+      r.appendChild(del);
+      bList.appendChild(r);
+    });
+  }
+
+  function renderSched(schedState) {
+    $("btnFilterAll").classList.toggle("primary", !schedFilterToday);
+    $("btnFilterToday").classList.toggle("primary", schedFilterToday);
+    const rows = loadSched();
+    const now0 = new Date();
+    const todayActive = rows.filter(r => isRowActiveToday(r, now0));
+    const rotCount = todayActive.filter(r => r.rot).length;
+    $("schedSummary").textContent = `전체 ${rows.length}구간 · 오늘 적용 ${todayActive.length}구간 · 교대 +1 ${rotCount}회`;
+
+    const now = new Date();
+    const wrap = $("schedRows");
+    wrap.innerHTML = "";
+    rows.forEach((r, idx) => {
+      const rowKey = r.id || String(idx);
+      const isOpen = openRowIds.has(rowKey);
+      const activeToday = isRowActiveToday(r, now);
+      if (schedFilterToday && !activeToday) return;
+      const div = document.createElement("div");
+      div.className = "sched-row" + (schedState.rowIdx === idx ? " now" : "") + (!activeToday ? " is-off" : "");
+
+      const inpS = document.createElement("input");
+      inpS.type = "time";
+      inpS.value = r.start;
+      inpS.addEventListener("change", () => { r.start = inpS.value; saveSched(rows); renderAll(); });
+
+      const inpE = document.createElement("input");
+      inpE.type = "time";
+      inpE.value = r.end;
+      inpE.addEventListener("change", () => { r.end = inpE.value; saveSched(rows); renderAll(); });
+
+      const selK = document.createElement("select");
+      ["작업", "휴식", "점심", "기타"].forEach(k => {
+        const o = document.createElement("option");
+        o.value = k; o.textContent = k;
+        selK.appendChild(o);
+      });
+      selK.value = r.kind || "작업";
+      selK.addEventListener("change", () => { r.kind = selK.value; saveSched(rows); renderAll(); });
+
+      const lbl = document.createElement("label");
+      lbl.className = "rot-lbl";
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.checked = !!r.rot;
+      chk.addEventListener("change", () => { r.rot = chk.checked; saveSched(rows); renderAll(); });
+      lbl.appendChild(chk);
+      lbl.appendChild(document.createTextNode("+1"));
+
+      const tog = document.createElement("button");
+      tog.type = "button";
+      tog.className = "btn sm";
+      tog.textContent = isOpen ? "접기 ▲" : "개별 ▾";
+      tog.addEventListener("click", () => {
+        if (openRowIds.has(rowKey)) openRowIds.delete(rowKey); else openRowIds.add(rowKey);
+        renderSched(schedState);
+      });
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn sm";
+      del.textContent = "×";
+      del.addEventListener("click", () => { openRowIds.delete(rowKey); rows.splice(idx, 1); saveSched(rows); renderAll(); });
+
+      const timesRow = document.createElement("div");
+      timesRow.className = "sched-times";
+      const tilde = document.createElement("span");
+      tilde.className = "sched-tilde";
+      tilde.textContent = "~";
+      timesRow.appendChild(inpS);
+      timesRow.appendChild(tilde);
+      timesRow.appendChild(inpE);
+
+      const optsRow = document.createElement("div");
+      optsRow.className = "sched-opts";
+      optsRow.appendChild(selK);
+      optsRow.appendChild(lbl);
+      optsRow.appendChild(tog);
+      optsRow.appendChild(del);
+
+      div.appendChild(timesRow);
+      div.appendChild(optsRow);
+
+      const badges = rowBadges(r, now);
+      if (badges.length) {
+        const bWrap = document.createElement("div");
+        bWrap.className = "sched-badges";
+        badges.forEach(b => {
+          const sp = document.createElement("span");
+          sp.className = "sched-badge" + (b.cls ? ` ${b.cls}` : "");
+          sp.textContent = b.text;
+          bWrap.appendChild(sp);
+        });
+        div.appendChild(bWrap);
+      }
+
+      if (isOpen) {
+        const det = document.createElement("div");
+        det.className = "sched-detail";
+
+        const r1 = document.createElement("div");
+        r1.className = "sched-detail-row";
+        const lblEn = document.createElement("label");
+        lblEn.className = "rot-lbl";
+        const chkEn = document.createElement("input");
+        chkEn.type = "checkbox";
+        chkEn.checked = r.enabled !== false;
+        chkEn.addEventListener("change", () => { r.enabled = chkEn.checked; saveSched(rows); renderAll(); });
+        lblEn.appendChild(chkEn);
+        lblEn.appendChild(document.createTextNode("사용 ON"));
+
+        const lblPa = document.createElement("label");
+        lblPa.className = "rot-lbl";
+        const chkPa = document.createElement("input");
+        chkPa.type = "checkbox";
+        chkPa.checked = !!r.paused;
+        chkPa.addEventListener("change", () => { r.paused = chkPa.checked; saveSched(rows); renderAll(); });
+        lblPa.appendChild(chkPa);
+        lblPa.appendChild(document.createTextNode("일시중지"));
+
+        const inpUntil = document.createElement("input");
+        inpUntil.type = "date";
+        inpUntil.value = r.pauseUntil || "";
+        inpUntil.title = "이 날짜까지 중지 (비우면 해제 전까지)";
+        inpUntil.style.flex = "1";
+        inpUntil.style.minWidth = "120px";
+        inpUntil.disabled = !r.paused;
+        inpUntil.addEventListener("change", () => { r.pauseUntil = inpUntil.value; saveSched(rows); renderAll(); });
+
+        r1.appendChild(lblEn);
+        r1.appendChild(lblPa);
+        r1.appendChild(inpUntil);
+        det.appendChild(r1);
+
+        const inpLbl = document.createElement("input");
+        inpLbl.type = "text";
+        inpLbl.placeholder = "구간 이름 (예: 오전 시작, 특근 등)";
+        inpLbl.value = r.label || "";
+        inpLbl.addEventListener("change", () => { r.label = inpLbl.value.trim(); saveSched(rows); renderAll(); });
+        det.appendChild(inpLbl);
+
+        const lblOv = document.createElement("label");
+        lblOv.className = "rot-lbl";
+        const chkOv = document.createElement("input");
+        chkOv.type = "checkbox";
+        chkOv.checked = !!r.override;
+        chkOv.addEventListener("change", () => {
+          r.override = chkOv.checked;
+          if (r.override) {
+            if (!r.weeks) r.weeks = 2;
+            if (!r.startDate) r.startDate = todayYmd();
+            if (!Array.isArray(r.days)) r.days = [];
+          }
+          saveSched(rows);
+          renderAll();
+        });
+        lblOv.appendChild(chkOv);
+        lblOv.appendChild(document.createTextNode("개별 주기·요일 직접 지정"));
+        det.appendChild(lblOv);
+
+        if (r.override) {
+          const ovGrid = document.createElement("div");
+          ovGrid.style.cssText = "display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px;";
+          const selW = document.createElement("select");
+          for (let w = 1; w <= 8; w++) {
+            const o = document.createElement("option");
+            o.value = String(w);
+            o.textContent = w === 1 ? "매주 (1주)" : `${w}주마다`;
+            selW.appendChild(o);
+          }
+          selW.value = String(Math.max(1, Math.min(8, Number(r.weeks) || 1)));
+          selW.addEventListener("change", () => { r.weeks = Number(selW.value); saveSched(rows); renderAll(); });
+
+          const inpSd = document.createElement("input");
+          inpSd.type = "date";
+          inpSd.value = r.startDate || todayYmd();
+          inpSd.addEventListener("change", () => { r.startDate = inpSd.value; saveSched(rows); renderAll(); });
+
+          ovGrid.appendChild(selW);
+          ovGrid.appendChild(inpSd);
+          det.appendChild(ovGrid);
+
+          const dRow = document.createElement("div");
+          dRow.className = "day-row";
+          dRow.style.marginBottom = "0";
+          const curDays = Array.isArray(r.days) ? r.days : [];
+          for (let d = 1; d <= 7; d++) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "day-pill" + (d >= 6 ? " wknd" : "") + (curDays.includes(d) ? " on" : "");
+            b.textContent = DAY_LABELS[d];
+            b.addEventListener("click", () => {
+              const set = new Set(Array.isArray(r.days) ? r.days : []);
+              if (set.has(d)) set.delete(d); else set.add(d);
+              r.days = [...set].sort((a, b2) => a - b2);
+              saveSched(rows);
+              renderAll();
+            });
+            dRow.appendChild(b);
+          }
+          det.appendChild(dRow);
+        }
+
+        div.appendChild(det);
+      }
+
+      wrap.appendChild(div);
+    });
+  }
+
+  function appendWorkerRow(wrap, w, tagText, bIdx) {
+    const row = document.createElement("div");
+    row.className = "edit-row" + (!w.on ? " is-off" : "") + (bIdx !== undefined ? ` brow-${bIdx}` : "");
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.checked = w.on;
+    chk.addEventListener("change", () => {
+      w.on = chk.checked;
+      saveWorker(w);
+      showToast(w.on ? `${w.name} ON` : `${w.name} OFF`);
+      renderAll();
+    });
+    const tag = document.createElement("span");
+    tag.className = "edit-tag" + (bIdx !== undefined ? ` bcol-${bIdx}` : "");
+    tag.textContent = tagText;
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.value = w.name;
+    inp.addEventListener("change", () => {
+      w.name = inp.value.trim() || `작업자 ${Number(w.id) + 1}`;
+      inp.value = w.name;
+      saveWorker(w);
+      renderAll();
+    });
+    row.appendChild(chk);
+    row.appendChild(tag);
+    row.appendChild(inp);
+    wrap.appendChild(row);
+  }
+
+  function renderWorkers(state, bmap) {
+    $("inpRh").value = String(meta.rhCount);
+    $("inpLh").value = String(meta.lhCount);
+    $("inpTotal").value = String(totalSlots());
+
+    const wrap = $("workerList");
+    wrap.innerHTML = "";
+    const shown = new Set();
+
+    // 1) 칸 번호 순서대로 (1번 → 11번)
+    const bundleIndexOf = new Map();
+    loadBundles().forEach((b, i) => bundleIndexOf.set(Number(b.head), i));
+    for (let idx = 0; idx < totalSlots(); idx++) {
+      const w = state.slotToWorker.get(idx);
+      if (!w || shown.has(w.id)) continue;
+      const ms = bmap.heads.get(idx);
+      const headOf = bmap.memberOf.get(idx);
+      const tag = ms
+        ? `${idx + 1}+${ms.map(m => m + 1).join("+")}`
+        : (headOf !== undefined ? `${idx + 1}+${headOf + 1}` : `${idx + 1}번`);
+      const bundleHead = ms ? idx : (headOf !== undefined ? headOf : undefined);
+      const bIdx = bundleHead !== undefined && bundleIndexOf.has(bundleHead)
+        ? bundleIndexOf.get(bundleHead) % 5 : undefined;
+      appendWorkerRow(wrap, w, tag, bIdx);
+      shown.add(w.id);
+    }
+    // 2) Rest
+    state.restWorkers.forEach(w => {
+      if (!shown.has(w.id)) { appendWorkerRow(wrap, w, "쉼"); shown.add(w.id); }
+    });
+    // 3) Standby
+    state.standby.forEach(w => {
+      if (!shown.has(w.id)) { appendWorkerRow(wrap, w, `${Number(w.id) + 1}번 · 대기`); shown.add(w.id); }
+    });
+    // 4) OFF
+    for (let i = 0; i < totalSlots(); i++) {
+      const w = loadWorker(String(i));
+      if (!shown.has(w.id)) { appendWorkerRow(wrap, w, `${i + 1}번 · OFF`); shown.add(w.id); }
+    }
+
+    const logWrap = $("logList");
+    logWrap.innerHTML = "";
+    const logs = loadLogs();
+    if (!logs.length) {
+      const e = document.createElement("div");
+      e.className = "desc";
+      e.textContent = "아직 기록된 로그가 없어요.";
+      logWrap.appendChild(e);
+    } else {
+      logs.forEach((l, i) => {
+        const r = document.createElement("div");
+        r.className = "item-row";
+        const s = document.createElement("span");
+        s.textContent = `${l.date} ${l.time} · ${l.summary}`;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "btn sm";
+        del.textContent = "삭제";
+        del.addEventListener("click", () => {
+          const cur = loadLogs();
+          cur.splice(i, 1);
+          saveLogs(cur);
+          renderAll();
+        });
+        r.appendChild(s);
+        r.appendChild(del);
+        logWrap.appendChild(r);
+      });
+    }
+  }
+
+  // ---- EVENTS ----
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.toggle("active", v.id === btn.dataset.tab));
+    });
+  });
+
+  $("btnSync").addEventListener("click", () => {
+    meta.autoSync = !meta.autoSync;
+    saveMeta();
+    renderAll();
+  });
+  $("selHighlight").addEventListener("change", () => {
+    meta.myWorkerId = $("selHighlight").value;
+    saveMeta();
+    renderAll();
+  });
+  $("btnPrev").addEventListener("click", () => {
+    if (meta.autoSync) {
+      const dr = loadDayRot();
+      const today = todayYmd();
+      dr.manualOffset = (dr.manualDate === today ? dr.manualOffset : 0) - 1;
+      dr.manualDate = today;
+      saveDayRot(dr);
+    } else {
+      meta.step = Math.max(0, meta.step - 1);
+      saveMeta();
+    }
+    renderAll();
+  });
+  $("btnNext").addEventListener("click", () => {
+    if (meta.autoSync) {
+      const dr = loadDayRot();
+      const today = todayYmd();
+      dr.manualOffset = (dr.manualDate === today ? dr.manualOffset : 0) + 1;
+      dr.manualDate = today;
+      saveDayRot(dr);
+    } else {
+      meta.step += 1;
+      saveMeta();
+    }
+    renderAll();
+  });
+  $("btnNow").addEventListener("click", () => {
+    meta.autoSync = true;
+    saveMeta();
+    const dr = loadDayRot();
+    dr.manualDate = "";
+    dr.manualOffset = 0;
+    saveDayRot(dr);
+    renderAll();
+  });
+
+  document.querySelectorAll("#patternRow .pat-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      meta.pattern = b.dataset.pat;
+      saveMeta();
+      renderAll();
+    });
+  });
+  $("chkCustom").addEventListener("change", () => {
+    meta.customEnabled = $("chkCustom").checked;
+    saveMeta();
+    renderAll();
+  });
+  $("btnAddGroup").addEventListener("click", () => {
+    if (customGroupDraft === null) customGroupDraft = getCustomGroups();
+    if (customGroupDraft.length === 0) customGroupDraft = [""];
+    customGroupDraft.push("");
+    renderCustomGroups();
+  });
+  function applyCustomFold(folded) {
+    $("customBody").style.display = folded ? "none" : "flex";
+    $("btnToggleCustom").textContent = folded ? "펼침 ▼" : "접기 ▲";
+  }
+  let customFolded = false;
+  try { customFolded = sessionStorage.getItem("v3_custom_folded") === "1"; } catch (_) {}
+  applyCustomFold(customFolded);
+  $("btnToggleCustom").addEventListener("click", () => {
+    customFolded = !customFolded;
+    try { sessionStorage.setItem("v3_custom_folded", customFolded ? "1" : "0"); } catch (_) {}
+    applyCustomFold(customFolded);
+  });
+
+
+
+  function applyWorkerTopFold(folded) {
+    $("workerTopBody").style.display = folded ? "none" : "flex";
+    $("btnToggleWorkerTop").textContent = folded ? "펼침 ▼" : "접기 ▲";
+  }
+  let workerTopFolded = false;
+  try { workerTopFolded = sessionStorage.getItem("v3_worker_top_folded") === "1"; } catch (_) {}
+  applyWorkerTopFold(workerTopFolded);
+  $("btnToggleWorkerTop").addEventListener("click", () => {
+    workerTopFolded = !workerTopFolded;
+    try { sessionStorage.setItem("v3_worker_top_folded", workerTopFolded ? "1" : "0"); } catch (_) {}
+    applyWorkerTopFold(workerTopFolded);
+  });
+
+  $("btnApplyCustom").addEventListener("click", () => {
+    const vals = (customGroupDraft || getCustomGroups()).map(s => String(s || "").trim()).filter(Boolean);
+    meta.customGroups = vals;
+    meta.customRaw = vals[0] || "";
+    meta.customEnabled = vals.length > 0;
+    saveMeta();
+    customGroupDraft = null;
+    showToast(meta.customEnabled ? "지정 작업순서를 적용했어요" : "기본 순서로 돌아갔어요");
+    renderAll();
+  });
+
+  $("btnModeOff").addEventListener("click", () => { boardMode = "off"; bundleSel = []; renderAll(); });
+  $("btnModeBundle").addEventListener("click", () => { boardMode = "bundle"; bundleSel = []; renderAll(); });
+  $("btnBundleCancel").addEventListener("click", () => { bundleSel = []; boardMode = "off"; renderAll(); });
+  $("btnBundleSave").addEventListener("click", () => {
+    if (bundleSel.length < 2) { showToast("2칸 이상 선택해 주세요"); return; }
+    const head = bundleSel[0];
+    const members = bundleSel.slice(1);
+    const cur = loadBundles().filter(b => b.head !== head && !bundleSel.includes(b.head));
+    cur.push({ head, members });
+    saveBundles(cur);
+    bundleSel = [];
+    boardMode = "off";
+    showToast("묶음 작업을 저장했어요");
+    renderAll();
+  });
+
+  $("btnFilterAll").addEventListener("click", () => { schedFilterToday = false; renderAll(); });
+  $("btnFilterToday").addEventListener("click", () => { schedFilterToday = true; renderAll(); });
+    $("btnAddRow").addEventListener("click", () => {
+    const rows = loadSched();
+    rows.push({ id: `r${Date.now()}`, start: "00:00", end: "01:00", kind: "작업", rot: true, enabled: true, paused: false, pauseUntil: "", override: true, weeks: 1, startDate: todayYmd(), days: [] });
+    saveSched(rows);
+    renderAll();
+  });
+  $("btnSortRows").addEventListener("click", () => {
+    const rows = loadSched();
+    rows.sort((a, b) => toMin(a.start) - toMin(b.start));
+    saveSched(rows);
+    renderAll();
+  });
+
+  $("btnExportJson").addEventListener("click", () => {
+    const payload = { version: 3, rows: loadSched() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `schedule-v3.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  });
+  $("inpImportFile").addEventListener("change", async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const raw = (await f.text()).replace(/^\uFEFF/, "");
+      const obj = JSON.parse(raw);
+      let rows = [];
+      if (Array.isArray(obj.rows)) {
+        rows = obj.rows.map((r, i) => ({
+          id: r.id || `imp${i}`, start: r.start || "08:00", end: r.end || "09:00",
+          kind: r.kind || "작업", rot: r.rot !== false
+        }));
+      } else {
+        const alarms = Array.isArray(obj.alarms) ? obj.alarms
+          : (Array.isArray(obj.profiles) && obj.profiles[0] && Array.isArray(obj.profiles[0].alarms) ? obj.profiles[0].alarms : []);
+        const times = alarms.map(a => ({
+          t: `${String(a.hour ?? 0).padStart(2, "0")}:${String(a.minute ?? 0).padStart(2, "0")}`,
+          name: String(a.label || a.name || "")
+        })).sort((x, y) => toMin(x.t) - toMin(y.t));
+        for (let i = 0; i < times.length - 1; i++) {
+          const nm = times[i].name;
+          const kind = /점심|식사/.test(nm) ? "점심" : (/휴식|쉼/.test(nm) ? "휴식" : "작업");
+          rows.push({ id: `wm${i}`, start: times[i].t, end: times[i + 1].t, kind, rot: kind === "작업" });
+        }
+      }
+      if (!rows.length) throw new Error("empty");
+      saveSched(rows);
+      showToast(`${rows.length}개 구간을 불러왔어요`);
+      renderAll();
+    } catch {
+      showToast("지원하지 않는 JSON 형식이에요");
+    }
+    e.target.value = "";
+  });
+
+  $("btnApplyCount").addEventListener("click", () => {
+    const rh = Math.max(1, Math.min(30, Number($("inpRh").value) || 6));
+    const lh = Math.max(1, Math.min(30, Number($("inpLh").value) || 5));
+    meta.rhCount = rh;
+    meta.lhCount = lh;
+    saveMeta();
+    showToast(`RH ${rh} · LH ${lh} (총 ${rh + lh}명) 적용했어요`);
+    renderAll();
+  });
+
+  $("btnLogStart").addEventListener("click", () => {
+    const now = new Date();
+    const d = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const t = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const state = computeState(meta.step);
+    const first = [...state.slotToWorker.entries()][0];
+    const summary = first ? `첫 시작 ${first[0] + 1}번 → ${first[1].name}` : "배정 없음";
+    const logs = loadLogs().filter(x => x.date !== d);
+    logs.unshift({ date: d, time: t, summary });
+    saveLogs(logs);
+    showToast(`${d} 로그를 저장했어요`);
+    renderAll();
+  });
+
+  $("btnBulkApply").addEventListener("click", () => {
+    const lines = $("bulkNames").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    lines.forEach((name, i) => {
+      if (i < totalSlots()) {
+        const w = loadWorker(String(i));
+        w.name = name;
+        saveWorker(w);
+      }
+    });
+    showToast(`${Math.min(lines.length, totalSlots())}명 이름을 반영했어요`);
+    renderAll();
+  });
+
+  renderAll();
+  setInterval(() => { if (meta.autoSync) renderAll(); }, 10000);
+})();
+</script>
+</body>
+</html>
