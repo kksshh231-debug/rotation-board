@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
@@ -22,6 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,6 +35,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.rotationboard.AppViewModel
 import io.github.rotationboard.alarm.AlarmNotifier
 import io.github.rotationboard.alarm.AlarmScheduler
+import io.github.rotationboard.alarm.AudioOutputs
 import io.github.rotationboard.alarm.argb
 import io.github.rotationboard.core.AlarmMode
 import io.github.rotationboard.core.AlarmOutput
@@ -40,6 +46,7 @@ import io.github.rotationboard.core.AppData
 import io.github.rotationboard.core.PillColor
 import io.github.rotationboard.core.formatTime
 import java.time.LocalDateTime
+import kotlinx.coroutines.delay
 
 private val LEADS = listOf(0, 5, 10, 15)
 private val DURATIONS = listOf(0, 10, 30, 60)
@@ -199,6 +206,7 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
                     ?: "예약할 구간이 없어요.",
             )
         }
+        AudioStatusLine()
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SmallButton("알림 권한", Modifier.weight(1f)) {
                 if (Build.VERSION.SDK_INT >= 33 && !granted.notify) requestNotifications()
@@ -234,6 +242,38 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
             }
         }
     }
+}
+
+private data class AudioStatus(val headset: String?, val alarm: Int, val media: Int)
+
+private fun audioStatus(context: Context) = AudioStatus(
+    AudioOutputs.headset(context)?.let(AudioOutputs::headsetKind),
+    AudioOutputs.volumePercent(context, AudioManager.STREAM_ALARM),
+    AudioOutputs.volumePercent(context, AudioManager.STREAM_MUSIC),
+)
+
+/** 소리가 안 들릴 때 확인할 수 있게 연결과 음량을 보여 준다. */
+@Composable
+private fun AudioStatusLine() {
+    val context = LocalContext.current
+    val status by produceState(audioStatus(context)) {
+        while (true) {
+            delay(1_000)
+            value = audioStatus(context)
+        }
+    }
+    val warn = SpanStyle(color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+    Text(
+        buildAnnotatedString {
+            append(status.headset?.let { "이어폰 연결됨 ($it)" } ?: "이어폰 미연결")
+            listOf("알람 볼륨" to status.alarm, "미디어 볼륨" to status.media).forEach { (name, percent) ->
+                append(" · ")
+                if (percent == 0) withStyle(warn) { append("$name 0%") } else append("$name $percent%")
+            }
+        },
+        color = Palette.muted,
+        fontSize = 11.sp,
+    )
 }
 
 @Composable

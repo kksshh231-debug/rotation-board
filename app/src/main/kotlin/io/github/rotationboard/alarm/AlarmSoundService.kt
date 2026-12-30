@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.AudioRouting
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -21,6 +22,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.annotation.RequiresApi
 import io.github.rotationboard.core.AlarmOutput
 import io.github.rotationboard.core.AlarmSettings
 
@@ -74,37 +76,43 @@ class AlarmSoundService : Service() {
         super.onDestroy()
     }
 
-    /** 고른 알람음을 재생하지 못하면 기본 알람음으로 바꾼다. */
+    /** 고른 알람음을 재생하지 못하면 기본 알람음, 알림음, 벨소리 순으로 바꾼다. */
     private fun play(settings: AlarmSettings) {
-        val default = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         val chosen = settings.soundUri.takeIf { it.isNotBlank() }?.let(Uri::parse)
-        val outputs = getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-        // '휴대폰만' 은 내장 스피커를 지정한다. 지원하지 않는 기기는 시스템 기본 출력을 따른다.
+        val defaults = listOf(RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_NOTIFICATION, RingtoneManager.TYPE_RINGTONE)
+            .map { RingtoneManager.getDefaultUri(it) }
         var usage = AudioAttributes.USAGE_ALARM
+        var content = AudioAttributes.CONTENT_TYPE_SONIFICATION
         var device: AudioDeviceInfo? = null
+        val headsetOnly = settings.outputMode == AlarmOutput.HEADSET
         when (settings.outputMode) {
             AlarmOutput.BOTH -> Unit
-            AlarmOutput.SPEAKER -> device = outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            // 지정하지 못하는 기기는 시스템 기본 알람 출력을 따른다.
+            AlarmOutput.SPEAKER -> device = AudioOutputs.builtinSpeaker(this)
             AlarmOutput.HEADSET -> {
                 // 이어폰이 없으면 스피커로 새지 않게 소리를 내지 않는다.
-                device = outputs.firstOrNull { it.type in HEADSETS } ?: return
+                device = AudioOutputs.headset(this) ?: return
                 usage = AudioAttributes.USAGE_MEDIA
+                content = AudioAttributes.CONTENT_TYPE_MUSIC
                 watchUnplug()
             }
         }
-        val started = listOfNotNull(chosen, default)
-            .firstNotNullOfOrNull { start(it, settings.fadeInSec, usage, device) }
+        val attributes = AudioAttributes.Builder().setUsage(usage).setContentType(content).build()
+        val started = (listOfNotNull(chosen) + defaults.filterNotNull())
+            .firstNotNullOfOrNull { start(it, settings.fadeInSec, attributes, device, headsetOnly) }
         player = started ?: return
         if (settings.fadeInSec > 0) fadeIn(settings.fadeInSec * 1000L)
+    }
+
+    private fun silence() {
+        player?.let { runCatching { it.release() } }
+        player = null
     }
 
     /** 울리는 중에 이어폰이 빠지면 스피커로 넘어가기 전에 소리를 끈다. */
     private fun watchUnplug() {
         val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                player?.let { runCatching { it.release() } }
-                player = null
-            }
+            override fun onReceive(context: Context, intent: Intent) = silence()
         }
         val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
         if (Build.VERSION.SDK_INT >= 33) {
@@ -115,25 +123,43 @@ class AlarmSoundService : Service() {
         unplug = receiver
     }
 
-    private fun start(uri: Uri, fadeInSec: Int, usage: Int, device: AudioDeviceInfo?): MediaPlayer? {
+    private fun start(
+        uri: Uri,
+        fadeInSec: Int,
+        attributes: AudioAttributes,
+        device: AudioDeviceInfo?,
+        headsetOnly: Boolean,
+    ): MediaPlayer? {
         val next = MediaPlayer()
         return runCatching {
-            next.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(usage)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build(),
-            )
+            next.setAudioAttributes(attributes)
             next.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
             next.setDataSource(applicationContext, uri)
             next.isLooping = true
             next.prepare()
             val volume = if (fadeInSec > 0) START_VOLUME else 1f
             next.setVolume(volume, volume)
-            if (device != null && Build.VERSION.SDK_INT >= 28) next.setPreferredDevice(device)
+            if (device != null && Build.VERSION.SDK_INT >= 28 && !next.setPreferredDevice(device)) {
+                next.setPreferredDevice(null)
+                // 통화용 장치만 있는데 지정하지 못하면 기본 출력은 스피커가 되므로 재생하지 않는다.
+                check(!headsetOnly || device.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+            }
+            if (headsetOnly && Build.VERSION.SDK_INT >= 28) guardSpeaker(next)
             next.start()
             next
         }.onFailure { next.release() }.getOrNull()
+    }
+
+    /** '이어폰만' 인데 실제 출력이 내장 스피커가 되면 바로 끈다. */
+    @RequiresApi(28)
+    private fun guardSpeaker(target: MediaPlayer) {
+        target.addOnRoutingChangedListener(
+            AudioRouting.OnRoutingChangedListener { routing ->
+                val type = routing.routedDevice?.type
+                if (player === target && type in SPEAKERS) silence()
+            },
+            handler,
+        )
     }
 
     private fun fadeIn(totalMillis: Long) {
@@ -167,13 +193,8 @@ class AlarmSoundService : Service() {
 
     companion object {
         private const val START_VOLUME = 0.1f
-        private val HEADSETS = setOf(
-            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-            AudioDeviceInfo.TYPE_WIRED_HEADSET,
-            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-            AudioDeviceInfo.TYPE_USB_HEADSET,
-            AudioDeviceInfo.TYPE_BLE_HEADSET,
-        )
+        // 24 = TYPE_BUILTIN_SPEAKER_SAFE (API 30)
+        private val SPEAKERS = setOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE, 24)
         private var request: Request? = null
 
         /** 서비스를 시작할 수 없으면 false (예: 정확하지 않은 알람으로 깨어난 경우) */
