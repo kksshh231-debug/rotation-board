@@ -1,0 +1,33 @@
+# 순환 보드
+
+작업 순환(로테이션) 보드 안드로이드 앱. 설계는 [docs/SPEC.md](docs/SPEC.md), 참조 구현은 [docs/reference-v3.html](docs/reference-v3.html).
+
+- `core/` : 안드로이드에 의존하지 않는 순수 Kotlin (순환 엔진, 텍스트 파서, v3 JSON)
+- `app/` : Jetpack Compose 앱 (DataStore, ML Kit 한국어 OCR)
+
+## 빌드
+
+```bash
+./gradlew :core:test :app:assembleDebug
+```
+
+push 하면 GitHub Actions 가 debug APK 를 Releases 에 올린다(브랜치는 prerelease, `v*` 태그는 정식 릴리스).
+
+debug 키는 CI 실행마다 새로 만들어지므로, 이전 APK 위에 덮어 설치하려면
+저장소 시크릿 `DEBUG_KEYSTORE_BASE64`(비밀번호 `android`, alias `androiddebugkey` 인 debug keystore)를 등록한다.
+
+## 웹(v3) 데이터 옮기기
+
+HTML 의 '내보내기'는 시간표만 담는다. 전체를 옮기려면 브라우저 콘솔에서 아래를 실행해 복사한 내용을
+`.json` 파일로 저장한 뒤 앱에서 가져온다.
+
+```js
+copy(JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith("v3_")))))
+```
+
+## 참조 HTML 과 다른 점 (명세 우선)
+
+- 구간이 끝나면 뒤에 빈 시간이 있어도 즉시 +1 한다.
+- 기본 순서에서 묶음의 짝 칸을 순환에서 빼지 않는다.
+- 자정을 넘긴 근무는 시작한 날짜 기준으로 요일·일자 보정을 계산한다.
+- 예시 시간표와 기본 인원 없이 빈 상태로 시작한다.

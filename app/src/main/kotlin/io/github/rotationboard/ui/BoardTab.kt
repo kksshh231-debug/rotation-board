@@ -1,0 +1,299 @@
+package io.github.rotationboard.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.rotationboard.AppViewModel
+import io.github.rotationboard.core.AppData
+import io.github.rotationboard.core.Bundle
+import io.github.rotationboard.core.Pattern
+import io.github.rotationboard.core.RotationEngine
+import io.github.rotationboard.core.SeqGroup
+import io.github.rotationboard.core.Snapshot
+import io.github.rotationboard.core.formatTime
+import java.time.LocalDateTime
+
+@Composable
+fun Banner(model: AppViewModel, data: AppData, now: LocalDateTime) {
+    val snap = remember(data, now) { RotationEngine.snapshot(data, now) }
+    val bundles = RotationEngine.validBundles(data.bundles, data.meta.total)
+    val me = data.meta.myWorkerId.coerceIn(0, (data.meta.total - 1).coerceAtLeast(0))
+    val name = data.worker(me).name
+    val slot = snap.placement.slotOf(me)
+    val position = when {
+        data.meta.total == 0 -> "투입 인원을 설정해 주세요"
+        slot != null -> {
+            val tag = RotationEngine.slotTag(bundles, slot)
+            (if ('+' in tag) tag else "${tag}번") + " · $name"
+        }
+        me in snap.placement.resting -> "쉼 · $name"
+        me in snap.placement.off -> "OFF · $name"
+        else -> "순환 대기 · $name"
+    }
+    val total = snap.autoOffset + snap.manualOffset
+    val correction = when {
+        total != 0 -> " · 일자보정 ${signed(total)}"
+        snap.manualOffset != 0 -> " · 수동보정 ${signed(snap.manualOffset)}"
+        else -> ""
+    }
+
+    Section(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(position, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                Hint("${formatTime(now.hour, now.minute)} · ${snap.sched.text} · 교대 step ${snap.step}$correction")
+            }
+            ChoiceButton(if (data.meta.autoSync) "연동 ON" else "수동", data.meta.autoSync) {
+                model.update { RotationEngine.toggleSync(it, now) }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Dropdown(
+                selected = if (data.meta.total == 0) "강조 작업자" else "★ $name",
+                options = (0 until data.meta.total).toList(),
+                label = { "${it + 1}. ${data.worker(it).name}" },
+                modifier = Modifier.weight(1f),
+            ) { id -> model.update { it.copy(meta = it.meta.copy(myWorkerId = id)) } }
+            SmallButton("◀") { model.update { RotationEngine.nudge(it, now, -1) } }
+            SmallButton("현재") { model.update { RotationEngine.resetToNow(it) } }
+            SmallButton("▶") { model.update { RotationEngine.nudge(it, now, 1) } }
+        }
+    }
+}
+
+private fun signed(n: Int) = if (n > 0) "+$n" else n.toString()
+
+@Composable
+fun BoardTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
+    val snap = remember(data, now) { RotationEngine.snapshot(data, now) }
+    var bundleMode by rememberSaveable { mutableStateOf(false) }
+    val selection = rememberSaveable(saver = stateListSaver<Int>()) { mutableStateListOf<Int>() }
+    val bundles = RotationEngine.validBundles(data.bundles, data.meta.total)
+
+    ImportButtons(model)
+    SequenceCard(model, data, snap, bundleMode) {
+        bundleMode = it
+        selection.clear()
+    }
+
+    if (bundleMode) {
+        Section {
+            Text(
+                if (selection.isEmpty()) "묶을 칸 2개 이상 선택"
+                else "선택: " + selection.joinToString(" + ") { "${it + 1}번" },
+                fontSize = 13.sp,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton("취소") { bundleMode = false; selection.clear() }
+                Button(
+                    enabled = selection.size >= 2,
+                    onClick = {
+                        val picked = selection.toList()
+                        model.update { it.copy(bundles = RotationEngine.addBundle(it.bundles, picked)) }
+                        bundleMode = false
+                        selection.clear()
+                        model.toast("묶음 작업을 저장했어요")
+                    },
+                ) { Text("묶기") }
+            }
+        }
+    }
+
+    if (data.meta.total == 0) {
+        Section { Hint("‘작업자 · 로그’ 탭에서 투입 인원을 설정하거나, 위의 자동 입력을 사용하세요.") }
+        return
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            Triple(data.meta.rhName, 0 until data.meta.rhCount, Palette.rh),
+            Triple(data.meta.lhName, data.meta.rhCount until data.meta.total, Palette.lh),
+        ).forEach { (zone, slots, color) ->
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Surface(color = color.copy(alpha = 0.2f), shape = RoundedCornerShape(8.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(zone, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                        Text("${slots.count()}명", fontSize = 13.sp)
+                    }
+                }
+                for (slot in slots) {
+                    SlotCard(data, snap, bundles, slot, color, slot in selection) {
+                        if (bundleMode) {
+                            if (!selection.remove(slot)) selection.add(slot)
+                        } else {
+                            val wasOff = slot in data.offSlots
+                            model.update {
+                                it.copy(offSlots = if (wasOff) it.offSlots - slot else it.offSlots + slot)
+                            }
+                            model.toast("${slot + 1}번 작업 ${if (wasOff) "ON" else "OFF"}")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val waiting = snap.placement.resting.map { "쉼: ${data.worker(it).name}" } +
+        snap.placement.standby.map { data.worker(it).name }
+    Section {
+        SectionTitle("휴식 · 순환 대기 (${waiting.size}명)")
+        Hint(if (waiting.isEmpty()) "대기 인원 없음" else waiting.joinToString("  ·  "))
+    }
+
+    if (bundles.isNotEmpty()) {
+        Section {
+            SectionTitle("묶음 작업 목록")
+            bundles.forEachIndexed { i, b ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        b.all.joinToString(" + ") { "${it + 1}번" },
+                        Modifier.weight(1f), color = Palette.bundle(i), fontWeight = FontWeight.ExtraBold,
+                    )
+                    SmallButton("해제") {
+                        val head = b.all.toSet()
+                        model.update { d -> d.copy(bundles = d.bundles.filter { it.all.none(head::contains) }) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlotCard(
+    data: AppData,
+    snap: Snapshot,
+    bundles: List<Bundle>,
+    slot: Int,
+    zoneColor: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val worker = snap.placement.slotToWorker[slot]
+    val isOff = slot in data.offSlots
+    val excluded = slot !in snap.placement.sequence.usedSlots
+    val bundleIndex = RotationEngine.bundleIndexOf(bundles, slot)
+    val textColor = bundleIndex?.let { Palette.bundle(it) } ?: Palette.ink
+    val group = snap.placement.groupOfSlot[slot]
+    val badges = buildList {
+        if (bundleIndex != null) add(RotationEngine.slotTag(bundles, slot))
+        if (snap.placement.sequence.groups.size > 1 && group != null) add("지정 ${group + 1}")
+        if (isOff) add("OFF") else if (excluded) add("제외")
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
+            .alpha(if (isOff || excluded) 0.5f else 1f)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(9.dp),
+        color = Palette.surface2,
+        border = if (selected) BorderStroke(2.dp, Palette.bundle(0)) else BorderStroke(1.dp, Palette.line),
+    ) {
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = zoneColor, shape = RoundedCornerShape(6.dp)) {
+                    Text(
+                        "${slot + 1}", Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+                if (worker != null && worker == data.meta.myWorkerId) TwinkleStar()
+                Text(
+                    when {
+                        worker != null -> data.worker(worker).name
+                        isOff -> "작업 OFF"
+                        excluded -> "순환 제외"
+                        else -> "(빈자리)"
+                    },
+                    color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (badges.isNotEmpty()) Text(badges.joinToString(" · "), color = textColor, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun SequenceCard(
+    model: AppViewModel,
+    data: AppData,
+    snap: Snapshot,
+    bundleMode: Boolean,
+    onMode: (Boolean) -> Unit,
+) {
+    FoldableSection(
+        "순환 · 지정 작업순서 설정",
+        data.foldSequence,
+        { model.update { it.copy(foldSequence = !it.foldSequence) } },
+    ) {
+        Hint("1. 순환 순서 (기본 로테이션)")
+        Pattern.entries.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                pair.forEach { p ->
+                    ChoiceButton(p.title, data.meta.pattern == p, Modifier.weight(1f)) {
+                        model.update { it.copy(meta = it.meta.copy(pattern = p)) }
+                    }
+                }
+            }
+        }
+        HorizontalDivider(color = Palette.line)
+        CheckRow("2. 지정 작업순서 (켜면 입력한 순서대로 순환)", data.meta.customEnabled) { on ->
+            model.update { it.copy(meta = it.meta.copy(customEnabled = on)) }
+        }
+        val saved = data.meta.customGroups
+        val drafts = rememberSaveable(saved, saver = stateListSaver<String>()) { saved.ifEmpty { listOf("") }.toMutableStateList() }
+        drafts.forEachIndexed { i, text ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { drafts[i] = it },
+                    label = { Text("지정 ${i + 1}") },
+                    placeholder = { Text("번호를 쉼표로 구분", color = Palette.muted) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                if (drafts.size > 1) SmallButton("삭제", Modifier.padding(start = 6.dp)) { drafts.removeAt(i) }
+            }
+        }
+        Hint("마지막 번호가 앞의 번호와 같으면 그 지점부터 반복합니다. ‘쉼’도 넣을 수 있어요.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton("＋ 지정 작업 추가") { drafts.add("") }
+            Button(onClick = {
+                val values = drafts.map { it.trim() }.filter { it.isNotEmpty() }
+                model.update { it.copy(meta = it.meta.copy(customGroups = values, customEnabled = values.isNotEmpty())) }
+                model.toast(if (values.isEmpty()) "기본 순서로 돌아갔어요" else "지정 작업순서를 적용했어요")
+            }) { Text("적용") }
+        }
+        Text(sequenceStatus(snap), color = Color(0xFF93C5FD), fontSize = 12.sp)
+        HorizontalDivider(color = Palette.line)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoiceButton("일반 / OFF 모드", !bundleMode, Modifier.weight(1f)) { onMode(false) }
+            ChoiceButton("묶음 설정 모드", bundleMode, Modifier.weight(1f)) { onMode(true) }
+        }
+    }
+}
+
+private fun sequenceStatus(snap: Snapshot): String {
+    val seq = snap.placement.sequence
+    if (!seq.custom) return "기본 로테이션 순서 적용 중"
+    fun describe(g: SeqGroup): String {
+        val prefix = if (g.prefix.isEmpty()) "" else "도입: ${g.prefix.joinToString(" → ") { it.label }} · "
+        return prefix + "반복: " + g.cycle.joinToString(" → ") { it.label }
+    }
+    return if (seq.groups.size == 1) describe(seq.groups[0])
+    else seq.groups.mapIndexed { i, g -> "[지정 ${i + 1}] ${describe(g)}" }.joinToString("\n")
+}

@@ -1,0 +1,102 @@
+package io.github.rotationboard.core
+
+import java.time.LocalDate
+
+/** 칸·작업자 번호는 내부에서 0부터, 화면에서는 1부터 표시한다. */
+const val MAX_ZONE = 30
+const val MAX_LOGS = 60
+
+enum class Pattern(val key: String, val title: String) {
+    CROSS_DOWN("cross-down", "X교차 ↓"),
+    CW("cw", "시계 ↻"),
+    CCW("ccw", "반시계 ↺"),
+    CROSS_UP("cross-up", "X교차 ↑");
+
+    companion object {
+        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: CROSS_DOWN
+    }
+}
+
+val ROW_KINDS = listOf("작업", "휴식", "점심", "기타")
+
+data class Meta(
+    val rhCount: Int = 0,
+    val lhCount: Int = 0,
+    val rhName: String = "RH",
+    val lhName: String = "LH",
+    val pattern: Pattern = Pattern.CROSS_DOWN,
+    val customEnabled: Boolean = false,
+    val customGroups: List<String> = emptyList(),
+    val autoSync: Boolean = true,
+    val myWorkerId: Int = 0,
+    /** 수동 모드에서 쓰는 교대 step */
+    val step: Int = 0,
+) {
+    val total get() = rhCount + lhCount
+}
+
+data class Bundle(val head: Int, val members: List<Int>) {
+    val all get() = listOf(head) + members
+}
+
+data class ScheduleRow(
+    val id: String,
+    val start: String,
+    val end: String,
+    val kind: String = "작업",
+    val rot: Boolean = true,
+    val enabled: Boolean = true,
+    val paused: Boolean = false,
+    val pauseUntil: String = "",
+    val override: Boolean = false,
+    val weeks: Int = 1,
+    val startDate: String = "",
+    /** 1=월 .. 7=일, 비어 있으면 매일 */
+    val days: List<Int> = emptyList(),
+    val label: String = "",
+)
+
+data class DayRot(
+    val enabled: Boolean = true,
+    val baseDate: String = "",
+    /** 운영 요일. 비어 있으면 월~토 (v3 호환) */
+    val days: List<Int> = emptyList(),
+    val manualDate: String = "",
+    val manualOffset: Int = 0,
+)
+
+data class Worker(val name: String, val on: Boolean = true)
+
+data class StartLog(val date: String, val time: String, val summary: String)
+
+data class AppData(
+    val meta: Meta = Meta(),
+    val offSlots: Set<Int> = emptySet(),
+    val bundles: List<Bundle> = emptyList(),
+    val rows: List<ScheduleRow> = emptyList(),
+    val dayRot: DayRot = DayRot(),
+    val workers: Map<Int, Worker> = emptyMap(),
+    val logs: List<StartLog> = emptyList(),
+    val foldSequence: Boolean = false,
+    val foldWorkerTop: Boolean = false,
+    val openRows: Set<String> = emptySet(),
+) {
+    fun worker(id: Int): Worker = workers[id] ?: Worker(defaultName(id))
+
+    companion object {
+        fun defaultName(id: Int) = "작업자 ${id + 1}"
+    }
+}
+
+fun parseDate(s: String): LocalDate? =
+    if (Regex("""\d{4}-\d{2}-\d{2}""").matches(s)) runCatching { LocalDate.parse(s) }.getOrNull() else null
+
+/** "HH:mm" → 분. 형식이 틀리면 null */
+fun parseMinutes(s: String): Int? {
+    val m = Regex("""^(\d{1,2}):(\d{2})$""").find(s.trim()) ?: return null
+    val h = m.groupValues[1].toInt()
+    val min = m.groupValues[2].toInt()
+    return if (h <= 23 && min <= 59) h * 60 + min else null
+}
+
+fun formatTime(h: Int, m: Int) = "%02d:%02d".format(h, m)
