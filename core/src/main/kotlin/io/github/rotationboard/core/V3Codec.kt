@@ -9,27 +9,10 @@ object V3Codec {
 
     fun export(data: AppData): String = pretty.encodeToString(JsonElement.serializer(), toJson(data))
 
-    /** 내부 저장용: v3 구조 + 화면 상태 */
-    fun encodeState(data: AppData): String {
-        val ui = buildJsonObject {
-            put("foldSequence", data.foldSequence)
-            put("foldWorkerTop", data.foldWorkerTop)
-            put("openDayRot", data.openDayRot)
-            putJsonArray("openRows") { data.openRows.forEach { add(it) } }
-        }
-        return JsonObject(toJson(data) + ("app_ui" to ui)).toString()
-    }
+    /** 내부 저장용 */
+    fun encodeState(data: AppData): String = toJson(data).toString()
 
-    fun decodeState(text: String): AppData {
-        val data = import(text, AppData())
-        val ui = (Json.parseToJsonElement(text) as JsonObject)["app_ui"] as? JsonObject ?: return data
-        return data.copy(
-            foldSequence = ui.bool("foldSequence", false),
-            foldWorkerTop = ui.bool("foldWorkerTop", false),
-            openDayRot = ui.bool("openDayRot", false),
-            openRows = (ui["openRows"] as? JsonArray)?.mapNotNull { it.str() }?.toSet() ?: emptySet(),
-        )
-    }
+    fun decodeState(text: String): AppData = import(text, AppData())
 
     private fun toJson(d: AppData): JsonObject = buildJsonObject {
         put("version", 3)
@@ -75,6 +58,21 @@ object V3Codec {
                 }
             }
         }
+        putJsonObject("app_settings") {
+            val a = d.alarmSettings
+            put("enabled", a.enabled)
+            put("leadMinutes", a.leadMinutes)
+            put("mode", a.mode.name)
+            put("durationSec", a.durationSec)
+            put("headsUpOnly", a.headsUpOnly)
+            put("ringWhileInUse", a.ringWhileInUse)
+        }
+        putJsonObject("app_ui") {
+            put("foldSequence", d.foldSequence)
+            put("foldWorkerTop", d.foldWorkerTop)
+            put("openDayRot", d.openDayRot)
+            putJsonArray("openRows") { d.openRows.forEach { add(it) } }
+        }
         d.workers.toSortedMap().forEach { (id, w) ->
             putJsonObject("$WORKER$id") {
                 put("id", id.toString())
@@ -98,6 +96,7 @@ object V3Codec {
         put("startDate", r.startDate)
         putJsonArray("days") { r.days.forEach { add(it) } }
         put("label", r.label)
+        put("alarm", r.alarm)
     }
 
     /**
@@ -180,6 +179,29 @@ object V3Codec {
             found = true
             out = out.copy(workers = workers)
         }
+        (value("app_settings") as? JsonObject)?.let { o ->
+            found = true
+            val c = current.alarmSettings
+            out = out.copy(
+                alarmSettings = AlarmSettings(
+                    enabled = o.bool("enabled", c.enabled),
+                    leadMinutes = o.int("leadMinutes", c.leadMinutes).coerceIn(0, 60),
+                    mode = AlarmMode.entries.firstOrNull { it.name == o.text("mode") } ?: c.mode,
+                    durationSec = o.int("durationSec", c.durationSec).coerceIn(0, 600),
+                    headsUpOnly = o.bool("headsUpOnly", c.headsUpOnly),
+                    ringWhileInUse = o.bool("ringWhileInUse", c.ringWhileInUse),
+                ),
+            )
+        }
+        (value("app_ui") as? JsonObject)?.let { o ->
+            found = true
+            out = out.copy(
+                foldSequence = o.bool("foldSequence", current.foldSequence),
+                foldWorkerTop = o.bool("foldWorkerTop", current.foldWorkerTop),
+                openDayRot = o.bool("openDayRot", current.openDayRot),
+                openRows = (o["openRows"] as? JsonArray)?.mapNotNull { it.str() }?.toSet() ?: current.openRows,
+            )
+        }
         if (!found) {
             val rows = alarmRows(root)
             require(rows.isNotEmpty()) { "지원하지 않는 JSON 형식입니다" }
@@ -208,6 +230,7 @@ object V3Codec {
                 startDate = o.text("startDate"),
                 days = o.days("days"),
                 label = o.text("label"),
+                alarm = o.bool("alarm", true),
             )
         }
     }

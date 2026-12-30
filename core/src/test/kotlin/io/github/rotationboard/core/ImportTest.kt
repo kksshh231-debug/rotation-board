@@ -92,4 +92,27 @@ class ImportTest {
         assertEquals(listOf(Bundle(0, listOf(2))), result.data.bundles)
         assertEquals("가나다", result.data.worker(1).name)
     }
+
+    @Test fun settingsAndUiRoundTripWithV3Keys() {
+        val data = AppData(
+            meta = Meta(rhCount = 2, lhCount = 2, myWorkerId = 3),
+            rows = listOf(ScheduleRow("a", "08:00", "09:00", alarm = false)),
+            alarmSettings = AlarmSettings(true, 10, AlarmMode.VIBRATE, 30, headsUpOnly = false, ringWhileInUse = false),
+            foldWorkerTop = true,
+            openDayRot = true,
+            openRows = setOf("a"),
+        )
+        val json = V3Codec.export(data)
+        listOf("v3_meta", "v3_off_slots", "v3_bundles", "v3_sched_rows", "v3_day_rot", "v3_logs", "app_settings", "app_ui")
+            .forEach { assertEquals(it, true, "\"$it\"" in json) }
+        assertEquals(data, V3Codec.import(json, AppData()))
+        assertEquals(data, V3Codec.decodeState(V3Codec.encodeState(data)))
+    }
+
+    @Test fun oldV3BackupKeepsCurrentSettingsAndDefaultsRowAlarm() {
+        val current = AppData(alarmSettings = AlarmSettings(enabled = true, leadMinutes = 5))
+        val d = V3Codec.import("""{"v3_sched_rows":[{"id":"x","start":"08:00","end":"09:00"}]}""", current)
+        assertEquals(current.alarmSettings, d.alarmSettings)
+        assertEquals(true, d.rows.single().alarm)
+    }
 }

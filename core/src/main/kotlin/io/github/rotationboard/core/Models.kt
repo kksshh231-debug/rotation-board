@@ -54,6 +54,8 @@ data class ScheduleRow(
     /** 1=월 .. 7=일, 비어 있으면 매일 */
     val days: List<Int> = emptyList(),
     val label: String = "",
+    /** 이 구간 시작 알람 */
+    val alarm: Boolean = true,
 )
 
 data class DayRot(
@@ -69,6 +71,21 @@ data class Worker(val name: String, val on: Boolean = true)
 
 data class StartLog(val date: String, val time: String, val summary: String)
 
+enum class AlarmMode { SOUND_VIBRATE, VIBRATE, SILENT }
+
+data class AlarmSettings(
+    val enabled: Boolean = false,
+    /** 미리알림(분). 0=정시 */
+    val leadMinutes: Int = 0,
+    val mode: AlarmMode = AlarmMode.SOUND_VIBRATE,
+    /** 울림 시간(초). 0=누를 때까지 */
+    val durationSec: Int = 0,
+    /** true 면 전체화면 없이 상단 알림만 */
+    val headsUpOnly: Boolean = true,
+    /** false 면 휴대폰 사용 중에는 울리지 않음 */
+    val ringWhileInUse: Boolean = true,
+)
+
 data class AppData(
     val meta: Meta = Meta(),
     val offSlots: Set<Int> = emptySet(),
@@ -82,6 +99,7 @@ data class AppData(
     val openRows: Set<String> = emptySet(),
     /** 일자 이동 카드는 기본 접힘 */
     val openDayRot: Boolean = false,
+    val alarmSettings: AlarmSettings = AlarmSettings(),
 ) {
     fun worker(id: Int): Worker = workers[id] ?: Worker(defaultName(id))
 

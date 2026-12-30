@@ -1,7 +1,5 @@
 package io.github.rotationboard.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,7 +62,6 @@ fun ScheduleTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
         }
     }
 
-    BackupCard(model)
 }
 
 @Composable
@@ -118,6 +115,10 @@ private fun RowCard(
                 Row {
                     CheckRow("사용 ON", row.enabled) { v -> edit { it.copy(enabled = v) } }
                     CheckRow("일시중지", row.paused) { v -> edit { it.copy(paused = v) } }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("이 구간 알람 사용", Modifier.weight(1f), fontSize = 13.sp)
+                    Switch(row.alarm, { v -> edit { it.copy(alarm = v) } })
                 }
                 DateButton(row.pauseUntil, "중지 종료일: 해제할 때까지", Modifier.fillMaxWidth(), row.paused) { v ->
                     edit { it.copy(pauseUntil = v) }
@@ -196,30 +197,5 @@ private fun describeOperatingDays(days: List<Int>): String {
         "${DAY_LABELS[first - 1]}~${DAY_LABELS[days.last() - 1]}"
     } else {
         days.joinToString("·") { DAY_LABELS[it - 1] }
-    }
-}
-
-@Composable
-private fun BackupCard(model: AppViewModel) {
-    var confirmImport by remember { mutableStateOf(false) }
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        uri?.let(model::exportTo)
-    }
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let(model::importFrom)
-    }
-    Section {
-        SectionTitle("백업 / 복원 (JSON)")
-        Hint("v3 저장 구조(v3_*)와 호환됩니다.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton("가져오기", Modifier.weight(1f)) { confirmImport = true }
-            SmallButton("내보내기", Modifier.weight(1f)) { export.launch("rotation-backup.json") }
-        }
-    }
-    if (confirmImport) {
-        ConfirmDialog(
-            "백업 파일에 들어 있는 항목이 현재 데이터를 덮어씁니다. 필요하면 먼저 내보내기를 해 주세요.",
-            "파일 선택", { confirmImport = false },
-        ) { importer.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }
     }
 }

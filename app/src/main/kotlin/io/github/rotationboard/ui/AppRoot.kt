@@ -23,7 +23,7 @@ import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
 
-private val TABS = listOf("🔁" to "순환 보드", "⏱" to "작업 시간", "👥" to "작업자 · 로그")
+private val TABS = listOf("🔁" to "순환 보드", "⏱" to "작업 시간", "👥" to "작업자 · 로그", "⚙" to "설정")
 
 @Composable
 fun AppRoot(model: AppViewModel) {
@@ -63,7 +63,8 @@ fun AppRoot(model: AppViewModel) {
                             when (tab) {
                                 0 -> BoardTab(model, current, now)
                                 1 -> ScheduleTab(model, current, now)
-                                else -> WorkersTab(model, current, now)
+                                2 -> WorkersTab(model, current, now)
+                                else -> SettingsTab(model, current, now)
                             }
                         }
                     }

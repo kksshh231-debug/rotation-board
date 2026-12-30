@@ -92,6 +92,13 @@ object RotationEngine {
         return out
     }
 
+    /** workDate 근무에 적용되는 구간과 실제 시작 시각 (자정을 넘긴 구간은 다음 날) */
+    fun rowStarts(rows: List<ScheduleRow>, workDate: LocalDate): List<Pair<ScheduleRow, LocalDateTime>> =
+        normalize(rows, workDate).map { it.row to workDate.atStartOfDay().plusMinutes(it.s.toLong()) }
+
+    fun isOperatingDay(dayRot: DayRot, date: LocalDate): Boolean =
+        !dayRot.enabled || date.dayOfWeek.value in dayRot.days.ifEmpty { DEFAULT_OPERATING_DAYS }
+
     fun schedule(rows: List<ScheduleRow>, now: LocalDateTime): SchedState {
         var date = now.toLocalDate()
         var nowM = now.hour * 60 + now.minute

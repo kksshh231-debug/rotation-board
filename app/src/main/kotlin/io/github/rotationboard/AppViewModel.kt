@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+import io.github.rotationboard.alarm.AlarmScheduler
 import io.github.rotationboard.core.AppData
 import io.github.rotationboard.core.ImportApply
 import io.github.rotationboard.core.ImportSelection
@@ -18,6 +19,9 @@ import io.github.rotationboard.core.V3Codec
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -44,7 +48,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 loaded.copy(dayRot = loaded.dayRot.copy(baseDate = LocalDate.now().toString()))
                     .also { first -> store.updateData { first } }
             } else loaded
+            // 앱 시작과 데이터·설정 변경 때 알람을 다시 예약한다.
+            data.filterNotNull().collectLatest {
+                delay(300)
+                AlarmScheduler.reschedule(getApplication(), it, keepOverdue = true)
+            }
         }
+    }
+
+    /** 시스템 설정에서 권한을 바꾸고 돌아온 경우 */
+    fun rescheduleAlarm() {
+        data.value?.let { AlarmScheduler.reschedule(getApplication(), it, keepOverdue = true) }
     }
 
     fun update(transform: (AppData) -> AppData) {

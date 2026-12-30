@@ -23,6 +23,11 @@ class MainActivity : ComponentActivity() {
         setContent { AppTheme { AppRoot(model) } }
     }
 
+    override fun onResume() {
+        super.onResume()
+        model.rescheduleAlarm()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
