@@ -32,6 +32,7 @@ import io.github.rotationboard.alarm.AlarmNotifier
 import io.github.rotationboard.alarm.AlarmScheduler
 import io.github.rotationboard.alarm.argb
 import io.github.rotationboard.core.AlarmMode
+import io.github.rotationboard.core.AlarmOutput
 import io.github.rotationboard.core.AlarmPlanner
 import io.github.rotationboard.core.AlarmPopupStyle
 import io.github.rotationboard.core.AlarmSettings
@@ -75,6 +76,12 @@ private val FADES = listOf(0, 15, 30, 60)
 
 private fun snoozeTitle(min: Int) = if (min == 0) "끄기" else "${min}분"
 private fun fadeTitle(sec: Int) = if (sec == 0) "끄기 (처음부터 최대)" else "${sec}초"
+
+private fun outputTitle(output: AlarmOutput) = when (output) {
+    AlarmOutput.BOTH -> "휴대폰+이어폰"
+    AlarmOutput.HEADSET -> "이어폰만"
+    AlarmOutput.SPEAKER -> "휴대폰만"
+}
 
 private data class Permissions(val notify: Boolean, val exact: Boolean, val fullScreen: Boolean, val overlay: Boolean)
 
@@ -135,6 +142,13 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
         LabeledDropdown("알림 방식", modeTitle(settings.mode), AlarmMode.entries, ::modeTitle) { v ->
             edit { it.copy(mode = v) }
         }
+        LabeledDropdown("알람 출력", outputTitle(settings.outputMode), AlarmOutput.entries, ::outputTitle) { v ->
+            edit { it.copy(outputMode = v) }
+        }
+        Hint(
+            if (settings.outputMode == AlarmOutput.HEADSET) "미디어 음량을 따르며, 이어폰이 없으면 소리 없이 알립니다."
+            else "기기·OS에 따라 출력 위치가 다를 수 있습니다.",
+        )
         LabeledDropdown("울림 시간", durationTitle(settings.durationSec), DURATIONS, ::durationTitle) { v ->
             edit { it.copy(durationSec = v) }
         }
@@ -147,7 +161,7 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
         LabeledDropdown(
             "점점 커지게", fadeTitle(settings.fadeInSec), FADES, ::fadeTitle,
         ) { v -> edit { it.copy(fadeInSec = v) } }
-        if (!withSound) Hint("알람음과 점점 커지게는 ‘소리+진동’에서만 적용됩니다.")
+        if (!withSound) Hint("알람 출력·알람음·점점 커지게는 ‘소리+진동’에서만 적용됩니다.")
         LabeledDropdown(
             "팝업 크기", styleTitle(settings.popupStyle), AlarmPopupStyle.entries, ::styleTitle,
         ) { v -> edit { it.copy(popupStyle = v) } }

@@ -79,6 +79,9 @@ enum class AlarmPopupStyle { FULL_SCREEN, BANNER, PILL }
 /** 작은 바(알약) 배경색 */
 enum class PillColor { SLATE, BLUE, GREEN, PURPLE, AMBER }
 
+/** 알람 소리를 내보낼 곳 */
+enum class AlarmOutput { BOTH, HEADSET, SPEAKER }
+
 data class AlarmSettings(
     val enabled: Boolean = false,
     /** 미리알림(분). 0=정시 */
@@ -98,6 +101,7 @@ data class AlarmSettings(
     val fadeInSec: Int = 0,
     /** 울리는 동안 이어폰 버튼 2번으로 끄기 */
     val headsetDoubleTapDismiss: Boolean = false,
+    val outputMode: AlarmOutput = AlarmOutput.BOTH,
 ) {
     /** 예전 백업과의 호환용. 전체화면이 아니면 true */
     val headsUpOnly: Boolean get() = popupStyle != AlarmPopupStyle.FULL_SCREEN

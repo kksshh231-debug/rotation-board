@@ -303,10 +303,7 @@ private fun SequenceCard(
 private fun sequenceStatus(snap: Snapshot): String {
     val seq = snap.placement.sequence
     if (!seq.custom) return "기본 로테이션 순서 적용 중"
-    fun describe(g: SeqGroup): String {
-        val prefix = if (g.prefix.isEmpty()) "" else "도입: ${g.prefix.joinToString(" → ") { it.label }} · "
-        return prefix + "반복: " + g.cycle.joinToString(" → ") { it.label }
-    }
+    fun describe(g: SeqGroup) = (g.prefix + g.cycle).joinToString(" → ") { it.label }
     return if (seq.groups.size == 1) describe(seq.groups[0])
     else seq.groups.mapIndexed { i, g -> "[지정 ${i + 1}] ${describe(g)}" }.joinToString("\n")
 }

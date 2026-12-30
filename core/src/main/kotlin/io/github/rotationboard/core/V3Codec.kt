@@ -72,6 +72,7 @@ object V3Codec {
             put("snoozeMinutes", a.snoozeMinutes)
             put("fadeInSec", a.fadeInSec)
             put("headsetDoubleTapDismiss", a.headsetDoubleTapDismiss)
+            put("outputMode", a.outputMode.name)
         }
         putJsonObject("app_ui") {
             put("foldSequence", d.foldSequence)
@@ -209,6 +210,7 @@ object V3Codec {
                     fadeInSec = o.int("fadeInSec", c.fadeInSec).coerceIn(0, 300),
                     ringWhileInUse = o.bool("ringWhileInUse", c.ringWhileInUse),
                     headsetDoubleTapDismiss = o.bool("headsetDoubleTapDismiss", c.headsetDoubleTapDismiss),
+                    outputMode = AlarmOutput.entries.firstOrNull { it.name == o.text("outputMode") } ?: c.outputMode,
                 ),
             )
         }

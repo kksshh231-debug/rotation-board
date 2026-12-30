@@ -175,4 +175,14 @@ class ImportTest {
         val a = AlarmSettings(headsetDoubleTapDismiss = true)
         assertEquals(a, V3Codec.import(V3Codec.export(AppData(alarmSettings = a)), AppData()).alarmSettings)
     }
+
+    @Test fun alarmOutputDefaultsToBothAndSurvivesRoundTrip() {
+        assertEquals(AlarmOutput.BOTH, settings("""{"enabled":true}""").outputMode)
+        assertEquals(AlarmOutput.BOTH, settings("""{"outputMode":"CAR"}""").outputMode)
+        AlarmOutput.entries.forEach { mode ->
+            val a = AlarmSettings(outputMode = mode)
+            assertEquals(a, V3Codec.import(V3Codec.export(AppData(alarmSettings = a)), AppData()).alarmSettings)
+            assertEquals(a, settings("""{}""", a))
+        }
+    }
 }

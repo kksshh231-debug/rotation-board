@@ -14,6 +14,7 @@ import android.os.Build
 import android.widget.Toast
 import io.github.rotationboard.R
 import io.github.rotationboard.core.AlarmMode
+import io.github.rotationboard.core.AlarmOutput
 import io.github.rotationboard.core.AlarmPopupStyle
 import io.github.rotationboard.core.AlarmSettings
 
@@ -97,7 +98,13 @@ object AlarmNotifier {
 
     /** 소리·진동을 알림 채널에 맡기는 알림 */
     fun showWithChannelSound(context: Context, settings: AlarmSettings, text: String, pill: Boolean) {
-        val builder = builder(context, channel(context, settings.mode, pill), settings, text)
+        // 여기서는 출력 장치를 고를 수 없으므로 '이어폰만' 은 스피커로 새지 않게 진동만 한다.
+        val mode = if (settings.mode == AlarmMode.SOUND_VIBRATE && settings.outputMode == AlarmOutput.HEADSET) {
+            AlarmMode.VIBRATE
+        } else {
+            settings.mode
+        }
+        val builder = builder(context, channel(context, mode, pill), settings, text)
         if (settings.durationSec > 0) builder.setTimeoutAfter(settings.durationSec * 1000L)
         val notification = builder.build()
         // 소리·진동이 있으면 확인하거나 시간이 다할 때까지 반복한다.

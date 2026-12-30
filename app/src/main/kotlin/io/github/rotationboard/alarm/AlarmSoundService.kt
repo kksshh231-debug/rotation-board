@@ -2,10 +2,14 @@ package io.github.rotationboard.alarm
 
 import android.app.NotificationManager
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -17,6 +21,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
+import io.github.rotationboard.core.AlarmOutput
 import io.github.rotationboard.core.AlarmSettings
 
 /**
@@ -28,6 +33,7 @@ class AlarmSoundService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
+    private var unplug: BroadcastReceiver? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -68,17 +74,49 @@ class AlarmSoundService : Service() {
     private fun play(settings: AlarmSettings) {
         val default = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         val chosen = settings.soundUri.takeIf { it.isNotBlank() }?.let(Uri::parse)
-        val started = listOfNotNull(chosen, default).firstNotNullOfOrNull { start(it, settings.fadeInSec) }
+        val outputs = getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        // '휴대폰만' 은 내장 스피커를 지정한다. 지원하지 않는 기기는 시스템 기본 출력을 따른다.
+        var usage = AudioAttributes.USAGE_ALARM
+        var device: AudioDeviceInfo? = null
+        when (settings.outputMode) {
+            AlarmOutput.BOTH -> Unit
+            AlarmOutput.SPEAKER -> device = outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            AlarmOutput.HEADSET -> {
+                // 이어폰이 없으면 스피커로 새지 않게 소리를 내지 않는다.
+                device = outputs.firstOrNull { it.type in HEADSETS } ?: return
+                usage = AudioAttributes.USAGE_MEDIA
+                watchUnplug()
+            }
+        }
+        val started = listOfNotNull(chosen, default)
+            .firstNotNullOfOrNull { start(it, settings.fadeInSec, usage, device) }
         player = started ?: return
         if (settings.fadeInSec > 0) fadeIn(settings.fadeInSec * 1000L)
     }
 
-    private fun start(uri: Uri, fadeInSec: Int): MediaPlayer? {
+    /** 울리는 중에 이어폰이 빠지면 스피커로 넘어가기 전에 소리를 끈다. */
+    private fun watchUnplug() {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                player?.let { runCatching { it.release() } }
+                player = null
+            }
+        }
+        val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(receiver, filter)
+        }
+        unplug = receiver
+    }
+
+    private fun start(uri: Uri, fadeInSec: Int, usage: Int, device: AudioDeviceInfo?): MediaPlayer? {
         val next = MediaPlayer()
         return runCatching {
             next.setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setUsage(usage)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build(),
             )
@@ -88,6 +126,7 @@ class AlarmSoundService : Service() {
             next.prepare()
             val volume = if (fadeInSec > 0) START_VOLUME else 1f
             next.setVolume(volume, volume)
+            if (device != null && Build.VERSION.SDK_INT >= 28) next.setPreferredDevice(device)
             next.start()
             next
         }.onFailure { next.release() }.getOrNull()
@@ -117,11 +156,20 @@ class AlarmSoundService : Service() {
         handler.removeCallbacksAndMessages(null)
         player?.let { runCatching { it.release() } }
         player = null
+        unplug?.let { runCatching { unregisterReceiver(it) } }
+        unplug = null
         getSystemService(Vibrator::class.java).cancel()
     }
 
     companion object {
         private const val START_VOLUME = 0.1f
+        private val HEADSETS = setOf(
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_BLE_HEADSET,
+        )
         private var request: Request? = null
 
         /** 서비스를 시작할 수 없으면 false (예: 정확하지 않은 알람으로 깨어난 경우) */
