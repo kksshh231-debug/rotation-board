@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/mini_root" android:layout_width="match_parent" android:layout_height="match_parent">
-    <ImageView android:id="@+id/mini_border" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:scaleType="fitXY" android:src="@drawable/widget_round" android:importantForAccessibility="no" />
-    <ImageView android:id="@+id/mini_bg" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:scaleType="fitXY" android:src="@drawable/widget_round" android:importantForAccessibility="no" android:layout_margin="2dp" />
+    android:id="@+id/mini_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_mini_bg_dark">
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
         android:gravity="center_vertical" android:orientation="horizontal"
         android:paddingStart="10dp" android:paddingEnd="4dp">

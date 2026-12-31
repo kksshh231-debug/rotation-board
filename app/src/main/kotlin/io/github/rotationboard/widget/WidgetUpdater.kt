@@ -74,8 +74,8 @@ object WidgetUpdater {
         val views = RemoteViews(context.packageName, R.layout.widget_rotation_mini)
         val nameColor: (ThemeColors) -> Color = { c -> mini.bundle?.let { c.bundles[it % c.bundles.size] } ?: c.ink }
         // 앱의 내 자리 칸과 같은 강조 카드
-        paint.fill(views, R.id.mini_border) { it.star }
-        paint.fill(views, R.id.mini_bg) { it.surface2 }
+        // 테두리 두께가 일정하도록 이미지를 늘리지 않고 <shape> 를 배경으로 쓴다.
+        views.setInt(R.id.mini_root, "setBackgroundResource", miniBackground(context, theme))
 
         // 자리가 없으면 번호 대신 이유를 회색 배지로 보여 준다.
         val label = if (mini.number > 0) mini.number.toString() else mini.status
@@ -106,6 +106,18 @@ object WidgetUpdater {
         return views
     }
 
+    private fun miniBackground(context: Context, theme: AppTheme): Int = when {
+        theme == AppTheme.DARK -> R.drawable.widget_mini_bg_dark
+        theme == AppTheme.LIGHT -> R.drawable.widget_mini_bg_light
+        Build.VERSION.SDK_INT >= 31 -> R.drawable.widget_mini_bg_system
+        // Android 11 이하는 글자색을 갱신할 때 정하므로 배경도 같은 시점의 테마로 맞춘다.
+        isNight(context) -> R.drawable.widget_mini_bg_dark
+        else -> R.drawable.widget_mini_bg_light
+    }
+
+    private fun isNight(context: Context) =
+        context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
     private fun openApp(context: Context) = PendingIntent.getActivity(
         context,
         10,
@@ -120,9 +132,7 @@ object WidgetUpdater {
                 views.setColorInt(id, method, pick(LightColors).toArgb(), pick(DarkColors).toArgb())
                 return
             }
-            val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-                Configuration.UI_MODE_NIGHT_YES
-            val dark = theme == AppTheme.DARK || (theme == AppTheme.SYSTEM && night)
+            val dark = theme == AppTheme.DARK || (theme == AppTheme.SYSTEM && isNight(context))
             views.setInt(id, method, pick(if (dark) DarkColors else LightColors).toArgb())
         }
 
