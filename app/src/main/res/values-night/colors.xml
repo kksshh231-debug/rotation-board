@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="widget_mini_fill">#FF1F2833</color>
-    <color name="widget_mini_stroke">#FFFACC15</color>
 </resources>

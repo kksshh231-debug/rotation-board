@@ -74,7 +74,7 @@ object WidgetUpdater {
         val views = RemoteViews(context.packageName, R.layout.widget_rotation_mini)
         val nameColor: (ThemeColors) -> Color = { c -> mini.bundle?.let { c.bundles[it % c.bundles.size] } ?: c.ink }
         // 앱의 내 자리 칸과 같은 강조 카드
-        // 테두리 두께가 일정하도록 이미지를 늘리지 않고 <shape> 를 배경으로 쓴다.
+        // 모서리가 일그러지지 않도록 이미지를 늘리지 않고 <shape> 를 배경으로 쓴다.
         views.setInt(R.id.mini_root, "setBackgroundResource", miniBackground(context, theme))
 
         // 자리가 없으면 번호 대신 이유를 회색 배지로 보여 준다.

@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LightColors 의 surface2 · star -->
-<!-- 런처의 모서리 클리핑에 테두리가 잘리지 않도록 1dp 안쪽에 그린다. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="1dp">
-    <shape android:shape="rectangle">
-        <solid android:color="#FFEBF0F5" />
-        <stroke android:width="1.5dp" android:color="#FFD97706" />
-        <corners android:radius="16dp" />
-    </shape>
-</inset>
+<!-- LightColors 의 surface2 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFEBF0F5" />
+    <corners android:radius="16dp" />
+</shape>
