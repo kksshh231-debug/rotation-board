@@ -299,6 +299,32 @@ object RotationEngine {
         else data.copy(meta = meta.copy(autoSync = true))
     }
 
+    /** 교대 알람·일자 이동·시간 연동을 한 번에 끄고, 다시 누르면 끄기 전 상태로 되돌린다. */
+    fun toggleMaster(data: AppData, now: LocalDateTime): AppData {
+        val master = data.master
+        if (master.off) {
+            return data.copy(
+                alarmSettings = data.alarmSettings.copy(enabled = master.prevAlarm),
+                dayRot = data.dayRot.copy(enabled = master.prevDayRot),
+                meta = data.meta.copy(autoSync = master.prevAutoSync),
+                master = master.copy(off = false),
+            )
+        }
+        // 일자 이동을 끄기 전의 step 을 고정해야 보드 숫자가 튀지 않는다.
+        val step = if (data.meta.autoSync) snapshot(data, now).step else data.meta.step
+        return data.copy(
+            alarmSettings = data.alarmSettings.copy(enabled = false),
+            dayRot = data.dayRot.copy(enabled = false),
+            meta = data.meta.copy(autoSync = false, step = step),
+            master = MasterSwitch(
+                off = true,
+                prevAlarm = data.alarmSettings.enabled,
+                prevDayRot = data.dayRot.enabled,
+                prevAutoSync = data.meta.autoSync,
+            ),
+        )
+    }
+
     /** `현재` 버튼: 연동 복귀 + 수동 보정 초기화 */
     fun resetToNow(data: AppData) = data.copy(
         meta = data.meta.copy(autoSync = true),

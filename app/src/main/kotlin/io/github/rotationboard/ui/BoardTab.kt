@@ -28,6 +28,7 @@ import io.github.rotationboard.alarm.AlarmScheduler
 import io.github.rotationboard.core.Phase
 import io.github.rotationboard.core.AppData
 import io.github.rotationboard.core.Bundle
+import io.github.rotationboard.core.MasterSwitch
 import io.github.rotationboard.core.Pattern
 import io.github.rotationboard.core.RotationEngine
 import io.github.rotationboard.core.SeqGroup
@@ -90,24 +91,28 @@ fun Banner(model: AppViewModel, data: AppData, now: LocalDateTime) {
 private fun activeMarker(snap: Snapshot): String =
     if (snap.sched.phase == Phase.WORK && snap.sched.workOrder > 0) snap.sched.workOrder.toString() else "★"
 
-/** 전체 교대 알람을 한 번에 켜고 끈다. 예약 갱신은 저장 후 ViewModel 이 처리한다. */
+/** 교대 알람·일자 이동·시간 연동을 한 번에 끄고 되돌린다. 알람 예약 갱신은 저장 후 ViewModel 이 처리한다. */
 @Composable
-private fun AlarmToggle(model: AppViewModel, enabled: Boolean, modifier: Modifier) {
+private fun MasterToggle(model: AppViewModel, master: MasterSwitch, modifier: Modifier) {
     val context = LocalContext.current
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (!ok) model.toast("알림이 꺼져 있어요. ‘설정’ 탭의 ‘알림 권한’에서 허용해 주세요")
     }
     fun toggle() {
-        val next = !enabled
-        model.update { it.copy(alarmSettings = it.alarmSettings.copy(enabled = next)) }
-        model.toast(if (next) "전체 알람을 켰어요" else "전체 알람을 껐어요")
-        if (!next) AlarmScheduler.cancelSnooze(context)
-        else if (Build.VERSION.SDK_INT >= 33 &&
+        val turningOn = master.off
+        model.update { RotationEngine.toggleMaster(it, LocalDateTime.now()) }
+        if (!turningOn) {
+            AlarmScheduler.cancelSnooze(context)
+            model.toast("전체 기능을 껐어요 (알람·일자 이동·연동)")
+            return
+        }
+        model.toast("이전 상태로 전체 기능을 복구했어요")
+        if (master.prevAlarm && Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) request.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
-    if (enabled) CompactButton("🔔 알람 ON", modifier, onClick = ::toggle)
-    else SmallButton("🔕 알람 OFF", modifier.heightIn(min = 38.dp), fontSize = 13.sp, onClick = ::toggle)
+    if (master.off) SmallButton("⏸ 전체 OFF", modifier.heightIn(min = 38.dp), fontSize = 13.sp, onClick = ::toggle)
+    else CompactButton("⚡ 전체 ON", modifier, onClick = ::toggle)
 }
 
 private fun signed(n: Int) = if (n > 0) "+$n" else n.toString()
@@ -289,7 +294,7 @@ private fun SequenceCard(
         { model.update { it.copy(foldSequence = !it.foldSequence) } },
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AlarmToggle(model, data.alarmSettings.enabled, Modifier.weight(1f))
+            MasterToggle(model, data.master, Modifier.weight(1f))
             ImportButtons(model, Modifier.weight(1f))
         }
         Hint("1. 순환 순서 (기본 로테이션)")

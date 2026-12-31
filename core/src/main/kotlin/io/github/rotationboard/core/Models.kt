@@ -110,6 +110,14 @@ data class AlarmSettings(
 /** 화면 테마 */
 enum class AppTheme { SYSTEM, DARK, LIGHT }
 
+/** 전체 기능 ON/OFF. 끌 때의 알람·일자 이동·시간 연동 상태를 기억해 다시 켤 때 되돌린다. */
+data class MasterSwitch(
+    val off: Boolean = false,
+    val prevAlarm: Boolean = true,
+    val prevDayRot: Boolean = true,
+    val prevAutoSync: Boolean = true,
+)
+
 /** 위젯 글자 크기 선택지(%) */
 val WIDGET_TEXT_SCALES = listOf(80, 90, 100, 110, 120, 130, 140)
 
@@ -134,6 +142,7 @@ data class AppData(
     val theme: AppTheme = AppTheme.DARK,
     /** 홈 화면 위젯 글자 크기(%) */
     val widgetTextScale: Int = 100,
+    val master: MasterSwitch = MasterSwitch(),
 ) {
     fun worker(id: Int): Worker = workers[id] ?: Worker(defaultName(id))
 

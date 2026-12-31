@@ -261,4 +261,41 @@ class RotationEngineTest {
         assertEquals(3, order("11:30"))
         listOf("07:00", "09:05", "10:30", "11:05", "13:00").forEach { assertEquals(it, 0, order(it)) }
     }
+
+    @Test fun masterSwitchRestoresMixedStates() {
+        val flags = listOf(true, false)
+        for (alarm in flags) for (dayRot in flags) for (sync in flags) {
+            val d = data(3, 2, hours(4)).copy(
+                meta = Meta(rhCount = 3, lhCount = 2, autoSync = sync, step = 7),
+                dayRot = DayRot(enabled = dayRot, baseDate = monday.toString()),
+                alarmSettings = AlarmSettings(enabled = alarm),
+            )
+            val off = RotationEngine.toggleMaster(d, at("10:30"))
+            assertTrue(off.master.off)
+            assertFalse(off.alarmSettings.enabled)
+            assertFalse(off.dayRot.enabled)
+            assertFalse(off.meta.autoSync)
+            val on = RotationEngine.toggleMaster(off, at("11:30"))
+            assertFalse(on.master.off)
+            assertEquals(alarm, on.alarmSettings.enabled)
+            assertEquals(dayRot, on.dayRot.enabled)
+            assertEquals(sync, on.meta.autoSync)
+        }
+    }
+
+    @Test fun masterOffKeepsTheBoardInPlace() {
+        // 일자 이동 3일치와 당일 보정이 더해진 상태에서 끈다.
+        val date = monday.plusDays(3)
+        val d = data(3, 2, hours(4)).copy(
+            dayRot = DayRot(baseDate = monday.toString(), manualDate = date.toString(), manualOffset = 1),
+        )
+        val now = at("10:30", date)
+        val before = RotationEngine.snapshot(d, now)
+        val after = RotationEngine.snapshot(RotationEngine.toggleMaster(d, now), now)
+        assertEquals(6, before.step)
+        assertEquals(before.step, after.step)
+        assertEquals(before.placement.slotToWorker, after.placement.slotToWorker)
+        // 꺼 둔 동안에는 시간이 지나도 그대로다.
+        assertEquals(6, RotationEngine.snapshot(RotationEngine.toggleMaster(d, now), at("12:30", date)).step)
+    }
 }

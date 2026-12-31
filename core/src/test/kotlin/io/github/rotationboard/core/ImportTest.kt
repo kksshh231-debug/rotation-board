@@ -209,4 +209,14 @@ class ImportTest {
         assertEquals(80, ui("""{"widgetTextScale":10}""").widgetTextScale)
         assertEquals(140, ui("""{"widgetTextScale":500}""").widgetTextScale)
     }
+
+    @Test fun masterSwitchSurvivesRoundTrip() {
+        val master = MasterSwitch(off = true, prevAlarm = false, prevDayRot = true, prevAutoSync = false)
+        assertEquals(master, V3Codec.import(V3Codec.export(AppData(master = master)), AppData()).master)
+    }
+
+    @Test fun masterSwitchDefaultsWhenKeysAreMissing() {
+        val current = AppData(master = MasterSwitch(off = true, prevAlarm = false))
+        assertEquals(MasterSwitch(), ui("""{"lastTab":1}""", current).master)
+    }
 }

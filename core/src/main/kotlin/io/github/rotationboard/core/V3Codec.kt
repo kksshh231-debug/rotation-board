@@ -84,6 +84,10 @@ object V3Codec {
             put("schedTodayOnly", d.schedTodayOnly)
             put("theme", d.theme.name)
             put("widgetTextScale", d.widgetTextScale)
+            put("masterOff", d.master.off)
+            put("prevAlarm", d.master.prevAlarm)
+            put("prevDayRot", d.master.prevDayRot)
+            put("prevAutoSync", d.master.prevAutoSync)
             putJsonArray("openRows") { d.openRows.forEach { add(it) } }
         }
         d.workers.toSortedMap().forEach { (id, w) ->
@@ -227,6 +231,14 @@ object V3Codec {
                 theme = AppTheme.entries.firstOrNull { it.name == o.text("theme") } ?: current.theme,
                 widgetTextScale = o.int("widgetTextScale", 100)
                     .coerceIn(WIDGET_TEXT_SCALES.first(), WIDGET_TEXT_SCALES.last()),
+                master = MasterSwitch().let { m ->
+                    MasterSwitch(
+                        off = o.bool("masterOff", m.off),
+                        prevAlarm = o.bool("prevAlarm", m.prevAlarm),
+                        prevDayRot = o.bool("prevDayRot", m.prevDayRot),
+                        prevAutoSync = o.bool("prevAutoSync", m.prevAutoSync),
+                    )
+                },
                 openRows = (o["openRows"] as? JsonArray)?.mapNotNull { it.str() }?.toSet() ?: current.openRows,
             )
         }
