@@ -64,10 +64,13 @@ fun Banner(model: AppViewModel, data: AppData, now: LocalDateTime) {
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Dropdown(
-                selected = if (data.meta.total == 0) "강조 작업자" else "★ $name",
+                selected = if (data.meta.total == 0) "강조 작업자" else name,
                 options = (0 until data.meta.total).toList(),
                 label = { "${it + 1}. ${data.worker(it).name}" },
                 modifier = Modifier.weight(1f),
+                leading = if (data.meta.total == 0) null else {
+                    { TwinkleStar(activeMarker(snap)) }
+                },
             ) { id -> model.update { it.copy(meta = it.meta.copy(myWorkerId = id)) } }
             SmallButton("◀") { model.update { RotationEngine.nudge(it, now, -1) } }
             SmallButton("현재") { model.update { RotationEngine.resetToNow(it) } }
@@ -75,6 +78,10 @@ fun Banner(model: AppViewModel, data: AppData, now: LocalDateTime) {
         }
     }
 }
+
+/** 강조 작업자 표시: 작업 중이면 오늘의 작업 구간 순번, 아니면 ★ */
+private fun activeMarker(snap: Snapshot): String =
+    if (snap.sched.phase == Phase.WORK && snap.sched.workOrder > 0) snap.sched.workOrder.toString() else "★"
 
 private fun signed(n: Int) = if (n > 0) "+$n" else n.toString()
 
@@ -216,9 +223,7 @@ private fun SlotCard(
             }
             Spacer(Modifier.width(6.dp))
             if (worker != null && worker == data.meta.myWorkerId) {
-                TwinkleStar(
-                    if (snap.sched.phase == Phase.WORK && snap.sched.workOrder > 0) snap.sched.workOrder.toString() else "★",
-                )
+                TwinkleStar(activeMarker(snap))
             }
             Text(
                 when {

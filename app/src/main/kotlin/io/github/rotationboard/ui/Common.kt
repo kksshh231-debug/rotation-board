@@ -332,11 +332,26 @@ fun <T> Dropdown(
     options: List<T>,
     label: (T) -> String,
     modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
     onSelect: (T) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        SmallButton("$selected ▾", Modifier.fillMaxWidth()) { open = true }
+        if (leading == null) {
+            SmallButton("$selected ▾", Modifier.fillMaxWidth()) { open = true }
+        } else {
+            OutlinedButton(
+                onClick = { open = true },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp),
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = SmallPadding,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    leading()
+                    Text("$selected ▾", fontSize = 12.sp, maxLines = 1)
+                }
+            }
+        }
         DropdownMenu(open, onDismissRequest = { open = false }) {
             options.forEach { option ->
                 DropdownMenuItem(text = { Text(label(option)) }, onClick = { open = false; onSelect(option) })
