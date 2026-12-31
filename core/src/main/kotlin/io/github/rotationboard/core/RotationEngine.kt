@@ -28,6 +28,8 @@ data class SchedState(
     val workDate: LocalDate,
     /** 다음으로 시작하는 구간의 시각 */
     val nextStart: String? = null,
+    /** 작업 중일 때 오늘 몇 번째 '작업' 구간인지(1부터). 그 밖에는 0 */
+    val workOrder: Int = 0,
 )
 
 data class Placement(
@@ -124,7 +126,9 @@ object RotationEngine {
         }
 
         var step = 0
+        var workCount = 0
         for ((k, it) in spans.withIndex()) {
+            if (it.row.kind == "작업") workCount++
             val next = spans.getOrNull(k + 1)
             if (nowM >= it.s && nowM < it.e) {
                 val label = if (it.row.label.isNotBlank()) " ${it.row.label}" else ""
@@ -133,6 +137,7 @@ object RotationEngine {
                 return SchedState(
                     if (working) Phase.WORK else Phase.BREAK, step, it.index,
                     "${it.row.start}~${it.row.end}$label $suffix", date, next?.row?.start,
+                    workOrder = if (working) workCount else 0,
                 )
             }
             if (nowM >= it.e) {

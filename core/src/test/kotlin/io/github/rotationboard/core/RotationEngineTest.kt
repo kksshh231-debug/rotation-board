@@ -246,4 +246,19 @@ class RotationEngineTest {
         assertEquals(2, p.slotOf(0))
         assertEquals(listOf(2), p.resting)
     }
+
+    @Test fun workOrderCountsOnlyWorkRows() {
+        val rows = listOf(
+            row("08:00", "09:00"),
+            row("09:00", "09:10", rot = false, kind = "휴식"),
+            row("09:10", "10:00"),
+            row("10:00", "11:00", rot = false, kind = "점심"),
+            row("11:10", "12:00"),
+        )
+        fun order(time: String) = RotationEngine.schedule(rows, at(time)).workOrder
+        assertEquals(1, order("08:30"))
+        assertEquals(2, order("09:30"))
+        assertEquals(3, order("11:30"))
+        listOf("07:00", "09:05", "10:30", "11:05", "13:00").forEach { assertEquals(it, 0, order(it)) }
+    }
 }

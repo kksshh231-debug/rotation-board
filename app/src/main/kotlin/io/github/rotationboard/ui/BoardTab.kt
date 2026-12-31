@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.rotationboard.AppViewModel
+import io.github.rotationboard.core.Phase
 import io.github.rotationboard.core.AppData
 import io.github.rotationboard.core.Bundle
 import io.github.rotationboard.core.Pattern
@@ -214,7 +215,11 @@ private fun SlotCard(
                 )
             }
             Spacer(Modifier.width(6.dp))
-            if (worker != null && worker == data.meta.myWorkerId) TwinkleStar()
+            if (worker != null && worker == data.meta.myWorkerId) {
+                TwinkleStar(
+                    if (snap.sched.phase == Phase.WORK && snap.sched.workOrder > 0) snap.sched.workOrder.toString() else "★",
+                )
+            }
             Text(
                 when {
                     worker != null -> data.worker(worker).name

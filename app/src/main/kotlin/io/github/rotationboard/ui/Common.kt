@@ -420,7 +420,7 @@ fun ConfirmDialog(message: String, confirm: String, onDismiss: () -> Unit, onCon
 }
 
 @Composable
-fun TwinkleStar() {
+fun TwinkleStar(text: String = "★") {
     val phase by rememberInfiniteTransition(label = "star").animateFloat(
         initialValue = 1f,
         targetValue = 0f,
@@ -428,9 +428,10 @@ fun TwinkleStar() {
         label = "twinkle",
     )
     Text(
-        "★",
+        text,
         color = Palette.star,
-        fontSize = 14.sp,
+        fontSize = if (text == "★") 14.sp else 13.sp,
+        fontWeight = if (text == "★") null else FontWeight.ExtraBold,
         modifier = Modifier.padding(end = 3.dp).scale(0.86f + 0.32f * phase).alpha(0.28f + 0.72f * phase),
     )
 }
