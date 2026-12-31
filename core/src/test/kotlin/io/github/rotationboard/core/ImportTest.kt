@@ -195,4 +195,18 @@ class ImportTest {
             assertEquals(theme, ui("""{}""", AppData(theme = theme)).theme)
         }
     }
+
+    @Test fun widgetTextScaleSurvivesRoundTrip() {
+        WIDGET_TEXT_SCALES.forEach { scale ->
+            val json = V3Codec.export(AppData(widgetTextScale = scale))
+            assertEquals(scale, V3Codec.import(json, AppData()).widgetTextScale)
+        }
+    }
+
+    @Test fun widgetTextScaleDefaultsTo100AndIsClamped() {
+        assertEquals(100, AppData().widgetTextScale)
+        assertEquals(100, ui("""{"lastTab":1}""", AppData(widgetTextScale = 130)).widgetTextScale)
+        assertEquals(80, ui("""{"widgetTextScale":10}""").widgetTextScale)
+        assertEquals(140, ui("""{"widgetTextScale":500}""").widgetTextScale)
+    }
 }

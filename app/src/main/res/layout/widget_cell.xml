@@ -14,7 +14,7 @@
         android:scaleType="fitXY" android:src="@drawable/widget_round_small" android:importantForAccessibility="no" />
             <TextView android:id="@+id/cell_number" android:layout_width="match_parent"
                 android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false"
-                android:textSize="9sp" android:textStyle="bold" android:textColor="#FFFFFFFF" />
+                android:textSize="9sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:maxLines="1" />
         </FrameLayout>
         <TextView android:id="@+id/cell_marker" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:maxLines="1" android:ellipsize="end" android:textSize="12sp" android:textStyle="bold" android:layout_marginEnd="3dp" android:includeFontPadding="false" />

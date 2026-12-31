@@ -110,6 +110,9 @@ data class AlarmSettings(
 /** 화면 테마 */
 enum class AppTheme { SYSTEM, DARK, LIGHT }
 
+/** 위젯 글자 크기 선택지(%) */
+val WIDGET_TEXT_SCALES = listOf(80, 90, 100, 110, 120, 130, 140)
+
 data class AppData(
     val meta: Meta = Meta(),
     val offSlots: Set<Int> = emptySet(),
@@ -129,6 +132,8 @@ data class AppData(
     val schedTodayOnly: Boolean = false,
     val alarmSettings: AlarmSettings = AlarmSettings(),
     val theme: AppTheme = AppTheme.DARK,
+    /** 홈 화면 위젯 글자 크기(%) */
+    val widgetTextScale: Int = 100,
 ) {
     fun worker(id: Int): Worker = workers[id] ?: Worker(defaultName(id))
 

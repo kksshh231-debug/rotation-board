@@ -83,6 +83,7 @@ object V3Codec {
             put("lastTab", d.lastTab)
             put("schedTodayOnly", d.schedTodayOnly)
             put("theme", d.theme.name)
+            put("widgetTextScale", d.widgetTextScale)
             putJsonArray("openRows") { d.openRows.forEach { add(it) } }
         }
         d.workers.toSortedMap().forEach { (id, w) ->
@@ -224,6 +225,8 @@ object V3Codec {
                 lastTab = o.int("lastTab", current.lastTab).coerceIn(0, 3),
                 schedTodayOnly = o.bool("schedTodayOnly", current.schedTodayOnly),
                 theme = AppTheme.entries.firstOrNull { it.name == o.text("theme") } ?: current.theme,
+                widgetTextScale = o.int("widgetTextScale", 100)
+                    .coerceIn(WIDGET_TEXT_SCALES.first(), WIDGET_TEXT_SCALES.last()),
                 openRows = (o["openRows"] as? JsonArray)?.mapNotNull { it.str() }?.toSet() ?: current.openRows,
             )
         }

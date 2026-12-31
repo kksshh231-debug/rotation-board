@@ -43,6 +43,7 @@ import io.github.rotationboard.core.AlarmPlanner
 import io.github.rotationboard.core.AlarmPopupStyle
 import io.github.rotationboard.core.AlarmSettings
 import io.github.rotationboard.core.AppData
+import io.github.rotationboard.core.WIDGET_TEXT_SCALES
 import io.github.rotationboard.core.AppTheme
 import io.github.rotationboard.core.PillColor
 import io.github.rotationboard.core.formatTime
@@ -113,10 +114,16 @@ fun SettingsTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
         LabeledDropdown("테마", themeTitle(data.theme), AppTheme.entries, ::themeTitle) { v ->
             model.update { it.copy(theme = v) }
         }
+        LabeledDropdown("위젯 글자 크기", scaleTitle(data.widgetTextScale), WIDGET_TEXT_SCALES, ::scaleTitle) { v ->
+            // 저장되면 ViewModel 이 WidgetUpdater 로 두 위젯을 다시 그린다.
+            model.update { it.copy(widgetTextScale = v) }
+        }
     }
     AlarmSection(model, data, now)
     BackupSection(model)
 }
+
+private fun scaleTitle(percent: Int) = if (percent == 100) "100% (기본)" else "$percent%"
 
 @Composable
 private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime) {

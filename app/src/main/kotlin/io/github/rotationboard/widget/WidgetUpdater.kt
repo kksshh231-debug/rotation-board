@@ -47,15 +47,16 @@ object WidgetUpdater {
             return
         }
         val now = LocalDateTime.now()
+        val scale = data.widgetTextScale.coerceIn(80, 140) / 100f
         if (boards.isNotEmpty()) {
             val board = WidgetModel.build(data, now)
             boards.forEach { id ->
                 val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-                manager.updateAppWidget(id, views(context, data.theme, board, height))
+                manager.updateAppWidget(id, views(context, data.theme, board, height, scale))
             }
         }
         if (minis.isNotEmpty()) {
-            manager.updateAppWidget(minis, miniViews(context, data.theme, WidgetModel.mini(data, now)))
+            manager.updateAppWidget(minis, miniViews(context, data.theme, WidgetModel.mini(data, now), scale))
         }
         schedule(context, RotationEngine.nextBoundary(data.rows, now))
     }
@@ -69,7 +70,7 @@ object WidgetUpdater {
         }
     }
 
-    private fun miniViews(context: Context, theme: AppTheme, mini: WidgetMini): RemoteViews {
+    private fun miniViews(context: Context, theme: AppTheme, mini: WidgetMini, scale: Float): RemoteViews {
         val paint = Painter(context, theme)
         val views = RemoteViews(context.packageName, R.layout.widget_rotation_mini)
         val nameColor: (ThemeColors) -> Color = { c -> mini.bundle?.let { c.bundles[it % c.bundles.size] } ?: c.ink }
@@ -98,6 +99,13 @@ object WidgetUpdater {
         views.setTextViewText(R.id.mini_badge_text, mini.badge)
         paint.text(views, R.id.mini_badge_text) { c -> mini.bundle?.let { c.bundles[it % c.bundles.size] } ?: c.muted }
         paint.text(views, R.id.mini_refresh) { it.ink }
+        // 기준 크기는 widget_rotation_mini.xml 의 값
+        views.textSize(R.id.mini_number, 11f, scale)
+        views.textSize(R.id.mini_marker, 15f, scale)
+        views.textSize(R.id.mini_name, 14f, scale)
+        views.textSize(R.id.mini_time, 12f, scale)
+        views.textSize(R.id.mini_badge_text, 11f, scale)
+        views.textSize(R.id.mini_refresh, 17f, scale)
         views.setOnClickPendingIntent(R.id.mini_root, openApp(context))
         views.setOnClickPendingIntent(
             R.id.mini_refresh,
@@ -141,7 +149,7 @@ object WidgetUpdater {
         fun fill(views: RemoteViews, id: Int, pick: (ThemeColors) -> Color) = paint(views, id, "setColorFilter", pick)
     }
 
-    private fun views(context: Context, theme: AppTheme, board: WidgetBoard, height: Int): RemoteViews {
+    private fun views(context: Context, theme: AppTheme, board: WidgetBoard, height: Int, scale: Float): RemoteViews {
         val paint = Painter(context, theme)
         val views = RemoteViews(context.packageName, R.layout.widget_board)
         paint.fill(views, R.id.widget_bg) { it.bg }
@@ -152,6 +160,13 @@ object WidgetUpdater {
         views.setTextViewText(R.id.widget_summary, board.summary)
         paint.text(views, R.id.widget_summary) { it.muted }
         paint.text(views, R.id.widget_refresh) { it.ink }
+        // 기준 크기는 widget_board.xml 의 값
+        views.textSize(R.id.widget_marker, 15f, scale)
+        views.textSize(R.id.widget_name, 14f, scale)
+        views.textSize(R.id.widget_summary, 11f, scale)
+        views.textSize(R.id.widget_refresh, 17f, scale)
+        views.textSize(R.id.widget_rh_title, 11f, scale)
+        views.textSize(R.id.widget_lh_title, 11f, scale)
 
         val rows = maxOf(MIN_ROWS, board.zones.maxOfOrNull { it.cells.size + if (it.hidden > 0) 1 else 0 } ?: 0)
         // 헤더를 뺀 높이를 행 수로 나눠 글자 크기를 정한다.
@@ -173,11 +188,11 @@ object WidgetUpdater {
             if (zone == null) return@forEach
             views.setTextViewText(titleId, "${zone.title} · ${zone.count}명")
             paint.text(views, titleId, zoneColor)
-            zone.cells.forEach { views.addView(columnId, cell(context, paint, it, zoneColor, textSize)) }
+            zone.cells.forEach { views.addView(columnId, cell(context, paint, it, zoneColor, textSize, scale)) }
             var used = zone.cells.size
             if (zone.hidden > 0) {
                 val more = WidgetCell(0, "외 ${zone.hidden}칸", "", "", null, true)
-                views.addView(columnId, cell(context, paint, more, zoneColor, textSize))
+                views.addView(columnId, cell(context, paint, more, zoneColor, textSize, scale))
                 used++
             }
             repeat(rows - used) { views.addView(columnId, RemoteViews(context.packageName, R.layout.widget_spacer)) }
@@ -197,6 +212,7 @@ object WidgetUpdater {
         cell: WidgetCell,
         zoneColor: (ThemeColors) -> Color,
         textSize: Float,
+        scale: Float,
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_cell)
         val mine = cell.marker.isNotEmpty()
@@ -219,11 +235,15 @@ object WidgetUpdater {
         views.setViewVisibility(R.id.cell_tag, if (cell.tag.isEmpty()) View.GONE else View.VISIBLE)
         views.setTextViewText(R.id.cell_tag, cell.tag)
         paint.text(views, R.id.cell_tag, color)
-        listOf(R.id.cell_marker, R.id.cell_name).forEach {
-            views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_SP, textSize)
-        }
+        views.textSize(R.id.cell_marker, textSize, scale)
+        views.textSize(R.id.cell_name, textSize, scale)
+        views.textSize(R.id.cell_number, 9f, scale)
+        views.textSize(R.id.cell_tag, 9f, scale)
         return views
     }
+
+    private fun RemoteViews.textSize(id: Int, baseSp: Float, scale: Float) =
+        setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, baseSp * scale)
 
     private fun broadcast(context: Context, code: Int, action: String) = PendingIntent.getBroadcast(
         context,
