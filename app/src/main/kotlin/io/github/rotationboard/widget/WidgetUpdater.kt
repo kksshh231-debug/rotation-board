@@ -21,6 +21,7 @@ import io.github.rotationboard.core.AppTheme
 import io.github.rotationboard.core.RotationEngine
 import io.github.rotationboard.core.WidgetBoard
 import io.github.rotationboard.core.WidgetCell
+import io.github.rotationboard.core.WidgetMini
 import io.github.rotationboard.core.WidgetModel
 import io.github.rotationboard.core.WidgetZone
 import io.github.rotationboard.ui.DarkColors
@@ -34,21 +35,65 @@ object WidgetUpdater {
     /** 칸이 적어도 한 칸이 너무 커지지 않게 채우는 최소 행 수 */
     private const val MIN_ROWS = 6
 
+    private fun ids(context: Context, provider: Class<*>): IntArray =
+        AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, provider))
+
     fun update(context: Context, data: AppData) {
         val manager = AppWidgetManager.getInstance(context)
-        val ids = manager.getAppWidgetIds(ComponentName(context, RotationBoardWidgetProvider::class.java))
-        if (ids.isEmpty()) {
+        val boards = ids(context, RotationBoardWidgetProvider::class.java)
+        val minis = ids(context, RotationBoardMiniWidgetProvider::class.java)
+        if (boards.isEmpty() && minis.isEmpty()) {
             cancel(context)
             return
         }
         val now = LocalDateTime.now()
-        val board = WidgetModel.build(data, now)
-        ids.forEach { id ->
-            val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-            manager.updateAppWidget(id, views(context, data.theme, board, height))
+        if (boards.isNotEmpty()) {
+            val board = WidgetModel.build(data, now)
+            boards.forEach { id ->
+                val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+                manager.updateAppWidget(id, views(context, data.theme, board, height))
+            }
+        }
+        if (minis.isNotEmpty()) {
+            manager.updateAppWidget(minis, miniViews(context, data.theme, WidgetModel.mini(data, now)))
         }
         schedule(context, RotationEngine.nextBoundary(data.rows, now))
     }
+
+    /** 위젯이 하나도 남지 않았을 때만 갱신 예약을 지운다. */
+    fun cancelIfUnused(context: Context) {
+        if (ids(context, RotationBoardWidgetProvider::class.java).isEmpty() &&
+            ids(context, RotationBoardMiniWidgetProvider::class.java).isEmpty()
+        ) {
+            cancel(context)
+        }
+    }
+
+    private fun miniViews(context: Context, theme: AppTheme, mini: WidgetMini): RemoteViews {
+        val paint = Painter(context, theme)
+        val views = RemoteViews(context.packageName, R.layout.widget_rotation_mini)
+        paint.fill(views, R.id.mini_bg) { it.bg }
+        views.setTextViewText(R.id.mini_marker, mini.marker)
+        paint.text(views, R.id.mini_marker) { it.star }
+        views.setTextViewText(R.id.mini_name, mini.name)
+        paint.text(views, R.id.mini_name) { it.ink }
+        views.setTextViewText(R.id.mini_detail, mini.detail)
+        paint.text(views, R.id.mini_detail) { it.muted }
+        paint.text(views, R.id.mini_refresh) { it.ink }
+        views.setOnClickPendingIntent(R.id.mini_root, openApp(context))
+        views.setOnClickPendingIntent(
+            R.id.mini_refresh,
+            broadcast(context, 11, RotationBoardWidgetProvider.ACTION_REFRESH),
+        )
+        return views
+    }
+
+    private fun openApp(context: Context) = PendingIntent.getActivity(
+        context,
+        10,
+        Intent(context, MainActivity::class.java),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     /** '시스템 설정' 은 Android 12 이상에서 시스템 테마를 바로 따라간다. */
     private class Painter(private val context: Context, private val theme: AppTheme) {
@@ -110,11 +155,7 @@ object WidgetUpdater {
             repeat(rows - used) { views.addView(columnId, RemoteViews(context.packageName, R.layout.widget_spacer)) }
         }
 
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        views.setOnClickPendingIntent(
-            R.id.widget_root,
-            PendingIntent.getActivity(context, 10, Intent(context, MainActivity::class.java), flags),
-        )
+        views.setOnClickPendingIntent(R.id.widget_root, openApp(context))
         views.setOnClickPendingIntent(
             R.id.widget_refresh,
             broadcast(context, 11, RotationBoardWidgetProvider.ACTION_REFRESH),
@@ -176,6 +217,6 @@ object WidgetUpdater {
         if (!exact) manager.set(AlarmManager.RTC, millis, intent)
     }
 
-    fun cancel(context: Context) = context.getSystemService(AlarmManager::class.java)
+    private fun cancel(context: Context) = context.getSystemService(AlarmManager::class.java)
         .cancel(broadcast(context, 12, RotationBoardWidgetProvider.ACTION_TICK))
 }

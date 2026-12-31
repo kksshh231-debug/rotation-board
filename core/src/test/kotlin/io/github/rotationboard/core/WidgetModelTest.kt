@@ -62,4 +62,13 @@ class WidgetModelTest {
         val night = listOf(ScheduleRow("n", "22:00", "02:00"))
         assertEquals(at(2, 0), RotationEngine.nextBoundary(night, at(1, 0)))
     }
+
+    @Test fun miniLineShowsMarkerNamePositionAndTime() {
+        assertEquals(WidgetMini("2", "작업자 2", "3번 · 09:10~10:00"), WidgetModel.mini(data, at(9, 30)))
+        val bundled = data.copy(bundles = listOf(Bundle(1, listOf(4))))
+        assertEquals(WidgetMini("★", "작업자 2", "2+5 · 08:00 시작"), WidgetModel.mini(bundled, at(7, 0)))
+        val off = data.copy(workers = mapOf(1 to Worker("가", on = false)))
+        assertEquals(WidgetMini("1", "가", "OFF · 08:00~09:00"), WidgetModel.mini(off, at(8, 30)))
+        assertEquals(WidgetMini("", "인원 미설정", "앱에서 인원을 설정해 주세요"), WidgetModel.mini(AppData(), at(8, 0)))
+    }
 }

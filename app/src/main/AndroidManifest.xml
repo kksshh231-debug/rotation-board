@@ -70,6 +70,18 @@
         </receiver>
 
         <receiver
+            android:name=".widget.RotationBoardMiniWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_mini_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/rotation_board_mini_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".alarm.BootReceiver"
             android:exported="false">
             <intent-filter>

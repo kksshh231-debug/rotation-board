@@ -2,4 +2,6 @@
     <string name="app_name">순환 보드</string>
     <string name="widget_description">RH · LH 순환 보드</string>
     <string name="widget_refresh">새로고침</string>
+    <string name="widget_mini_label">순환 보드 미니</string>
+    <string name="widget_mini_description">내 순번 · 위치 · 시간 1줄</string>
 </resources>

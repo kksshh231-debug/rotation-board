@@ -30,6 +30,9 @@ data class WidgetBoard(
     val zones: List<WidgetZone>,
 )
 
+/** 1줄 미니 위젯 */
+data class WidgetMini(val marker: String, val name: String, val detail: String)
+
 /** 홈 화면 위젯에 보여 줄 문자열과 행을 만든다. */
 object WidgetModel {
     const val MAX_ROWS = 12
@@ -89,6 +92,10 @@ object WidgetModel {
             ),
         )
     }
+
+    /** 전체 위젯의 상단 줄과 같은 내용 */
+    fun mini(data: AppData, now: LocalDateTime): WidgetMini =
+        build(data, now).let { WidgetMini(it.marker, it.name, it.summary) }
 
     private fun timeText(rows: List<ScheduleRow>, sched: SchedState, now: LocalDateTime): String {
         val inRow = RotationEngine.rowSpans(rows, sched.workDate).any { !now.isBefore(it.first) && now.isBefore(it.second) }
