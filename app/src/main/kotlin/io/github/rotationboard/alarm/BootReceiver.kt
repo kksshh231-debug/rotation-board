@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import io.github.rotationboard.widget.WidgetUpdater
 
 /** 재부팅·앱 업데이트·시각 변경·정확한 알람 허용 뒤에 다시 예약한다. */
 class BootReceiver : BroadcastReceiver() {
@@ -16,7 +17,10 @@ class BootReceiver : BroadcastReceiver() {
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
         )
         if (intent.action in handled) {
-            withData(context) { app, data -> AlarmScheduler.reschedule(app, data) }
+            withData(context) { app, data ->
+                AlarmScheduler.reschedule(app, data)
+                WidgetUpdater.update(app, data)
+            }
         }
     }
 }

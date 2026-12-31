@@ -98,6 +98,20 @@ object RotationEngine {
     fun rowStarts(rows: List<ScheduleRow>, workDate: LocalDate): List<Pair<ScheduleRow, LocalDateTime>> =
         normalize(rows, workDate).map { it.row to workDate.atStartOfDay().plusMinutes(it.s.toLong()) }
 
+    /** workDate 근무에 적용되는 구간의 실제 시작·끝 시각 */
+    fun rowSpans(rows: List<ScheduleRow>, workDate: LocalDate): List<Pair<LocalDateTime, LocalDateTime>> =
+        normalize(rows, workDate).map {
+            val day = workDate.atStartOfDay()
+            day.plusMinutes(it.s.toLong()) to day.plusMinutes(it.e.toLong())
+        }
+
+    /** now 이후에 화면 내용이 바뀌는 첫 시각: 구간의 시작·끝, 늦어도 다음 자정 */
+    fun nextBoundary(rows: List<ScheduleRow>, now: LocalDateTime): LocalDateTime {
+        val today = now.toLocalDate()
+        val edges = (-1L..0L).flatMap { rowSpans(rows, today.plusDays(it)) }.flatMap { listOf(it.first, it.second) }
+        return (edges + today.plusDays(1).atStartOfDay()).filter { it.isAfter(now) }.min()
+    }
+
     fun isOperatingDay(dayRot: DayRot, date: LocalDate): Boolean =
         !dayRot.enabled || date.dayOfWeek.value in dayRot.days.ifEmpty { DEFAULT_OPERATING_DAYS }
 

@@ -1,0 +1,181 @@
+package io.github.rotationboard.widget
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.os.Build
+import android.util.TypedValue
+import android.view.View
+import android.widget.RemoteViews
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import io.github.rotationboard.MainActivity
+import io.github.rotationboard.R
+import io.github.rotationboard.alarm.AlarmScheduler
+import io.github.rotationboard.core.AppData
+import io.github.rotationboard.core.AppTheme
+import io.github.rotationboard.core.RotationEngine
+import io.github.rotationboard.core.WidgetBoard
+import io.github.rotationboard.core.WidgetCell
+import io.github.rotationboard.core.WidgetModel
+import io.github.rotationboard.core.WidgetZone
+import io.github.rotationboard.ui.DarkColors
+import io.github.rotationboard.ui.LightColors
+import io.github.rotationboard.ui.ThemeColors
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/** 홈 화면 위젯을 그리고, 내용이 바뀌는 다음 시각에 갱신을 예약한다. */
+object WidgetUpdater {
+    /** 칸이 적어도 한 칸이 너무 커지지 않게 채우는 최소 행 수 */
+    private const val MIN_ROWS = 6
+
+    fun update(context: Context, data: AppData) {
+        val manager = AppWidgetManager.getInstance(context)
+        val ids = manager.getAppWidgetIds(ComponentName(context, RotationBoardWidgetProvider::class.java))
+        if (ids.isEmpty()) {
+            cancel(context)
+            return
+        }
+        val now = LocalDateTime.now()
+        val board = WidgetModel.build(data, now)
+        ids.forEach { id ->
+            val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+            manager.updateAppWidget(id, views(context, data.theme, board, height))
+        }
+        schedule(context, RotationEngine.nextBoundary(data.rows, now))
+    }
+
+    /** '시스템 설정' 은 Android 12 이상에서 시스템 테마를 바로 따라간다. */
+    private class Painter(private val context: Context, private val theme: AppTheme) {
+        fun paint(views: RemoteViews, id: Int, method: String, pick: (ThemeColors) -> Color) {
+            if (theme == AppTheme.SYSTEM && Build.VERSION.SDK_INT >= 31) {
+                views.setColorInt(id, method, pick(LightColors).toArgb(), pick(DarkColors).toArgb())
+                return
+            }
+            val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                Configuration.UI_MODE_NIGHT_YES
+            val dark = theme == AppTheme.DARK || (theme == AppTheme.SYSTEM && night)
+            views.setInt(id, method, pick(if (dark) DarkColors else LightColors).toArgb())
+        }
+
+        fun text(views: RemoteViews, id: Int, pick: (ThemeColors) -> Color) = paint(views, id, "setTextColor", pick)
+
+        fun fill(views: RemoteViews, id: Int, pick: (ThemeColors) -> Color) = paint(views, id, "setColorFilter", pick)
+    }
+
+    private fun views(context: Context, theme: AppTheme, board: WidgetBoard, height: Int): RemoteViews {
+        val paint = Painter(context, theme)
+        val views = RemoteViews(context.packageName, R.layout.widget_board)
+        paint.fill(views, R.id.widget_bg) { it.bg }
+        views.setTextViewText(R.id.widget_marker, board.marker)
+        paint.text(views, R.id.widget_marker) { it.star }
+        views.setTextViewText(R.id.widget_name, board.name)
+        paint.text(views, R.id.widget_name) { it.ink }
+        views.setTextViewText(R.id.widget_summary, board.summary)
+        paint.text(views, R.id.widget_summary) { it.muted }
+        paint.text(views, R.id.widget_refresh) { it.ink }
+
+        val rows = maxOf(MIN_ROWS, board.zones.maxOfOrNull { it.cells.size + if (it.hidden > 0) 1 else 0 } ?: 0)
+        // 헤더를 뺀 높이를 행 수로 나눠 글자 크기를 정한다.
+        val rowHeight = if (height > 0) (height - 62) / rows else 24
+        val textSize = when {
+            rowHeight < 17 -> 9f
+            rowHeight < 21 -> 11f
+            else -> 13f
+        }
+        listOf(
+            Triple(R.id.widget_rh_title, R.id.widget_rh, 0),
+            Triple(R.id.widget_lh_title, R.id.widget_lh, 1),
+        ).forEach { (titleId, columnId, index) ->
+            val zone: WidgetZone? = board.zones.getOrNull(index)
+            val zoneColor: (ThemeColors) -> Color = { if (index == 0) it.rh else it.lh }
+            views.setViewVisibility(titleId, if (zone == null) View.INVISIBLE else View.VISIBLE)
+            // 다시 그릴 때 이전 행이 남지 않게 비운다.
+            views.removeAllViews(columnId)
+            if (zone == null) return@forEach
+            views.setTextViewText(titleId, "${zone.title} · ${zone.count}명")
+            paint.text(views, titleId, zoneColor)
+            zone.cells.forEach { views.addView(columnId, cell(context, paint, it, zoneColor, textSize)) }
+            var used = zone.cells.size
+            if (zone.hidden > 0) {
+                val more = WidgetCell(0, "외 ${zone.hidden}칸", "", "", null, true)
+                views.addView(columnId, cell(context, paint, more, zoneColor, textSize))
+                used++
+            }
+            repeat(rows - used) { views.addView(columnId, RemoteViews(context.packageName, R.layout.widget_spacer)) }
+        }
+
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        views.setOnClickPendingIntent(
+            R.id.widget_root,
+            PendingIntent.getActivity(context, 10, Intent(context, MainActivity::class.java), flags),
+        )
+        views.setOnClickPendingIntent(
+            R.id.widget_refresh,
+            broadcast(context, 11, RotationBoardWidgetProvider.ACTION_REFRESH),
+        )
+        return views
+    }
+
+    private fun cell(
+        context: Context,
+        paint: Painter,
+        cell: WidgetCell,
+        zoneColor: (ThemeColors) -> Color,
+        textSize: Float,
+    ): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_cell)
+        val mine = cell.marker.isNotEmpty()
+        val color: (ThemeColors) -> Color = { c ->
+            when {
+                cell.bundle != null -> c.bundles[cell.bundle!! % c.bundles.size]
+                cell.dim -> c.muted
+                else -> c.ink
+            }
+        }
+        paint.fill(views, R.id.cell_border) { if (mine) it.star else it.line }
+        paint.fill(views, R.id.cell_bg) { if (mine) it.surface2 else it.surface }
+        paint.fill(views, R.id.cell_badge, zoneColor)
+        views.setTextViewText(R.id.cell_number, if (cell.number > 0) cell.number.toString() else "…")
+        views.setViewVisibility(R.id.cell_marker, if (mine) View.VISIBLE else View.GONE)
+        views.setTextViewText(R.id.cell_marker, cell.marker)
+        paint.text(views, R.id.cell_marker) { it.star }
+        views.setTextViewText(R.id.cell_name, cell.name)
+        paint.text(views, R.id.cell_name, color)
+        views.setViewVisibility(R.id.cell_tag, if (cell.tag.isEmpty()) View.GONE else View.VISIBLE)
+        views.setTextViewText(R.id.cell_tag, cell.tag)
+        paint.text(views, R.id.cell_tag, color)
+        listOf(R.id.cell_marker, R.id.cell_name).forEach {
+            views.setTextViewTextSize(it, TypedValue.COMPLEX_UNIT_SP, textSize)
+        }
+        return views
+    }
+
+    private fun broadcast(context: Context, code: Int, action: String) = PendingIntent.getBroadcast(
+        context,
+        code,
+        Intent(context, RotationBoardWidgetProvider::class.java).setAction(action),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /**
+     * 화면을 깨우지 않는 알람(RTC)을 쓴다. 'WhileIdle' 알람은 앱마다 횟수 제한이 있어
+     * 위젯이 쓰면 교대 알람이 밀릴 수 있다.
+     */
+    private fun schedule(context: Context, at: LocalDateTime) {
+        val manager = context.getSystemService(AlarmManager::class.java)
+        val millis = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val intent = broadcast(context, 12, RotationBoardWidgetProvider.ACTION_TICK)
+        val exact = AlarmScheduler.canExact(context) &&
+            runCatching { manager.setExact(AlarmManager.RTC, millis, intent) }.isSuccess
+        if (!exact) manager.set(AlarmManager.RTC, millis, intent)
+    }
+
+    fun cancel(context: Context) = context.getSystemService(AlarmManager::class.java)
+        .cancel(broadcast(context, 12, RotationBoardWidgetProvider.ACTION_TICK))
+}

@@ -18,6 +18,7 @@ import io.github.rotationboard.core.TextImport
 import io.github.rotationboard.core.V3Codec
 import java.time.LocalDate
 import java.util.UUID
+import io.github.rotationboard.widget.WidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -52,13 +53,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             data.filterNotNull().collectLatest {
                 delay(300)
                 AlarmScheduler.reschedule(getApplication(), it, keepOverdue = true)
+                WidgetUpdater.update(getApplication(), it)
             }
         }
     }
 
     /** 시스템 설정에서 권한을 바꾸고 돌아온 경우 */
     fun rescheduleAlarm() {
-        data.value?.let { AlarmScheduler.reschedule(getApplication(), it, keepOverdue = true) }
+        data.value?.let {
+            AlarmScheduler.reschedule(getApplication(), it, keepOverdue = true)
+            WidgetUpdater.update(getApplication(), it)
+        }
     }
 
     fun update(transform: (AppData) -> AppData) {
