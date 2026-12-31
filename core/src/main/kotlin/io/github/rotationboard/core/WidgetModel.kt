@@ -31,7 +31,19 @@ data class WidgetBoard(
 )
 
 /** 1줄 미니 위젯 */
-data class WidgetMini(val marker: String, val name: String, val detail: String)
+data class WidgetMini(
+    /** 내 자리 번호(1부터). 자리가 없으면 0 */
+    val number: Int,
+    val isRh: Boolean,
+    val marker: String,
+    val name: String,
+    val time: String,
+    /** SlotCard 오른쪽 배지: 묶음 태그, 지정 순서 그룹 */
+    val badge: String,
+    val bundle: Int?,
+    /** 자리가 없는 이유(쉼·OFF·대기). 자리가 있으면 빈 문자열 */
+    val status: String = "",
+)
 
 /** 홈 화면 위젯에 보여 줄 문자열과 행을 만든다. */
 object WidgetModel {
@@ -93,9 +105,37 @@ object WidgetModel {
         )
     }
 
-    /** 전체 위젯의 상단 줄과 같은 내용 */
-    fun mini(data: AppData, now: LocalDateTime): WidgetMini =
-        build(data, now).let { WidgetMini(it.marker, it.name, it.summary) }
+    /** 순환 보드의 내 자리 칸과 시간 */
+    fun mini(data: AppData, now: LocalDateTime): WidgetMini {
+        val meta = data.meta
+        if (meta.total == 0) return WidgetMini(0, false, "", "인원 미설정", "앱에서 인원을 설정해 주세요", "", null)
+
+        val snap = RotationEngine.snapshot(data, now)
+        val place = snap.placement
+        val bundles = RotationEngine.validBundles(data.bundles, meta.total)
+        val me = meta.myWorkerId.coerceIn(0, meta.total - 1)
+        val slot = place.slotOf(me)
+        val bundle = slot?.let { RotationEngine.bundleIndexOf(bundles, it) }
+        val badge = if (slot == null) "" else listOfNotNull(
+            bundle?.let { RotationEngine.slotTag(bundles, slot) },
+            place.groupOfSlot[slot]?.takeIf { place.sequence.groups.size > 1 }?.let { "지정 ${it + 1}" },
+        ).joinToString(" · ")
+        return WidgetMini(
+            number = slot?.plus(1) ?: 0,
+            isRh = slot != null && slot < meta.rhCount,
+            marker = marker(snap.sched),
+            name = data.worker(me).name,
+            time = timeText(data.rows, snap.sched, now),
+            badge = badge,
+            bundle = bundle,
+            status = when {
+                slot != null -> ""
+                me in place.resting -> "쉼"
+                me in place.off -> "OFF"
+                else -> "대기"
+            },
+        )
+    }
 
     private fun timeText(rows: List<ScheduleRow>, sched: SchedState, now: LocalDateTime): String {
         val inRow = RotationEngine.rowSpans(rows, sched.workDate).any { !now.isBefore(it.first) && now.isBefore(it.second) }

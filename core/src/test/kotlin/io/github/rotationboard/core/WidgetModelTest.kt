@@ -63,12 +63,35 @@ class WidgetModelTest {
         assertEquals(at(2, 0), RotationEngine.nextBoundary(night, at(1, 0)))
     }
 
-    @Test fun miniLineShowsMarkerNamePositionAndTime() {
-        assertEquals(WidgetMini("2", "작업자 2", "3번 · 09:10~10:00"), WidgetModel.mini(data, at(9, 30)))
+    @Test fun miniShowsMySlotNumberZoneAndTime() {
+        assertEquals(WidgetMini(3, true, "2", "작업자 2", "09:10~10:00", "", null), WidgetModel.mini(data, at(9, 30)))
+        val lh = WidgetModel.mini(data.copy(meta = data.meta.copy(myWorkerId = 3)), at(8, 30))
+        assertEquals(4, lh.number)
+        assertEquals(false, lh.isRh)
+    }
+
+    @Test fun miniTimeTextFollowsPhase() {
+        fun time(h: Int, m: Int) = WidgetModel.mini(data, at(h, m)).time
+        assertEquals("08:00 시작", time(7, 0))
+        assertEquals("09:10 재개", time(9, 5))
+        assertEquals("작업 종료", time(11, 0))
+    }
+
+    @Test fun miniBadgeCombinesBundleAndSequenceGroup() {
         val bundled = data.copy(bundles = listOf(Bundle(1, listOf(4))))
-        assertEquals(WidgetMini("★", "작업자 2", "2+5 · 08:00 시작"), WidgetModel.mini(bundled, at(7, 0)))
+        val one = WidgetModel.mini(bundled, at(7, 0))
+        assertEquals("2+5", one.badge)
+        assertEquals(0, one.bundle)
+        val groups = Meta(3, 2, customEnabled = true, customGroups = listOf("1,2", "3,4,5"), myWorkerId = 1)
+        assertEquals("2+5 · 지정 1", WidgetModel.mini(bundled.copy(meta = groups), at(7, 0)).badge)
+        assertEquals("지정 1", WidgetModel.mini(data.copy(meta = groups), at(7, 0)).badge)
+    }
+
+    @Test fun miniWithoutSlotShowsReasonInsteadOfNumber() {
         val off = data.copy(workers = mapOf(1 to Worker("가", on = false)))
-        assertEquals(WidgetMini("1", "가", "OFF · 08:00~09:00"), WidgetModel.mini(off, at(8, 30)))
-        assertEquals(WidgetMini("", "인원 미설정", "앱에서 인원을 설정해 주세요"), WidgetModel.mini(AppData(), at(8, 0)))
+        assertEquals(WidgetMini(0, false, "1", "가", "08:00~09:00", "", null, "OFF"), WidgetModel.mini(off, at(8, 30)))
+        val empty = WidgetModel.mini(AppData(), at(8, 0))
+        assertEquals(0, empty.number)
+        assertEquals("인원 미설정", empty.name)
     }
 }

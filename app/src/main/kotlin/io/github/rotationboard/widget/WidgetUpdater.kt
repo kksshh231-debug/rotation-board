@@ -72,13 +72,31 @@ object WidgetUpdater {
     private fun miniViews(context: Context, theme: AppTheme, mini: WidgetMini): RemoteViews {
         val paint = Painter(context, theme)
         val views = RemoteViews(context.packageName, R.layout.widget_rotation_mini)
-        paint.fill(views, R.id.mini_bg) { it.bg }
+        val nameColor: (ThemeColors) -> Color = { c -> mini.bundle?.let { c.bundles[it % c.bundles.size] } ?: c.ink }
+        // 앱의 내 자리 칸과 같은 강조 카드
+        paint.fill(views, R.id.mini_border) { it.star }
+        paint.fill(views, R.id.mini_bg) { it.surface2 }
+
+        // 자리가 없으면 번호 대신 이유를 회색 배지로 보여 준다.
+        val label = if (mini.number > 0) mini.number.toString() else mini.status
+        views.setViewVisibility(R.id.mini_badge_box, if (label.isEmpty()) View.GONE else View.VISIBLE)
+        views.setTextViewText(R.id.mini_number, label)
+        paint.fill(views, R.id.mini_badge) {
+            when {
+                mini.number == 0 -> it.outline
+                mini.isRh -> it.rh
+                else -> it.lh
+            }
+        }
         views.setTextViewText(R.id.mini_marker, mini.marker)
         paint.text(views, R.id.mini_marker) { it.star }
         views.setTextViewText(R.id.mini_name, mini.name)
-        paint.text(views, R.id.mini_name) { it.ink }
-        views.setTextViewText(R.id.mini_detail, mini.detail)
-        paint.text(views, R.id.mini_detail) { it.muted }
+        paint.text(views, R.id.mini_name, nameColor)
+        views.setTextViewText(R.id.mini_time, mini.time)
+        paint.text(views, R.id.mini_time) { it.muted }
+        views.setViewVisibility(R.id.mini_badge_text, if (mini.badge.isEmpty()) View.GONE else View.VISIBLE)
+        views.setTextViewText(R.id.mini_badge_text, mini.badge)
+        paint.text(views, R.id.mini_badge_text) { c -> mini.bundle?.let { c.bundles[it % c.bundles.size] } ?: c.muted }
         paint.text(views, R.id.mini_refresh) { it.ink }
         views.setOnClickPendingIntent(R.id.mini_root, openApp(context))
         views.setOnClickPendingIntent(

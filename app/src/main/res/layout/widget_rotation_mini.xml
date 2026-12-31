@@ -1,18 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mini_root" android:layout_width="match_parent" android:layout_height="match_parent">
-    <ImageView android:id="@+id/mini_bg" android:layout_width="match_parent" android:layout_height="match_parent"
+    <ImageView android:id="@+id/mini_border" android:layout_width="match_parent" android:layout_height="match_parent"
         android:scaleType="fitXY" android:src="@drawable/widget_round" android:importantForAccessibility="no" />
+    <ImageView android:id="@+id/mini_bg" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:src="@drawable/widget_round" android:importantForAccessibility="no" android:layout_margin="2dp" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
         android:gravity="center_vertical" android:orientation="horizontal"
-        android:paddingStart="12dp" android:paddingEnd="4dp">
+        android:paddingStart="10dp" android:paddingEnd="4dp">
+        <FrameLayout android:id="@+id/mini_badge_box" android:layout_width="26dp" android:layout_height="20dp"
+            android:layout_marginEnd="6dp">
+            <ImageView android:id="@+id/mini_badge" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:src="@drawable/widget_round_small" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/mini_number" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false"
+                android:maxLines="1" android:textSize="11sp" android:textStyle="bold"
+                android:textColor="#FFFFFFFF" />
+        </FrameLayout>
         <TextView android:id="@+id/mini_marker" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:maxLines="1" android:ellipsize="end" android:textSize="16sp" android:textStyle="bold" android:layout_marginEnd="4dp" />
+            android:maxLines="1" android:ellipsize="end" android:textSize="15sp" android:textStyle="bold" android:layout_marginEnd="4dp" />
         <TextView android:id="@+id/mini_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:maxLines="1" android:ellipsize="end" android:textSize="14sp" android:textStyle="bold" android:maxWidth="96dp" />
-        <TextView android:id="@+id/mini_detail" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:maxLines="1" android:ellipsize="end" android:textSize="12sp" android:layout_weight="1" android:gravity="center" android:paddingStart="6dp" android:paddingEnd="2dp" />
-        <TextView android:id="@+id/mini_refresh" android:layout_width="36dp" android:layout_height="match_parent"
+            android:maxLines="1" android:ellipsize="end" android:textSize="14sp" android:textStyle="bold" android:maxWidth="84dp" />
+        <TextView android:id="@+id/mini_time" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:maxLines="1" android:ellipsize="end" android:textSize="12sp" android:layout_weight="1" android:gravity="center" android:paddingStart="4dp" android:paddingEnd="4dp" />
+        <TextView android:id="@+id/mini_badge_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:maxLines="1" android:ellipsize="end" android:textSize="11sp" android:maxWidth="72dp" />
+        <TextView android:id="@+id/mini_refresh" android:layout_width="32dp" android:layout_height="match_parent"
             android:contentDescription="@string/widget_refresh" android:gravity="center"
             android:text="↻" android:textSize="17sp" />
     </LinearLayout>
