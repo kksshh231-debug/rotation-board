@@ -119,10 +119,6 @@ fun BoardTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
     val selection = rememberSaveable(saver = stateListSaver<Int>()) { mutableStateListOf<Int>() }
     val bundles = RotationEngine.validBundles(data.bundles, data.meta.total)
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AlarmToggle(model, data.alarmSettings.enabled, Modifier.weight(1f))
-        ImportButtons(model, Modifier.weight(1f))
-    }
     SequenceCard(model, data, snap, bundleMode) {
         bundleMode = it
         selection.clear()
@@ -153,7 +149,7 @@ fun BoardTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
     }
 
     if (data.meta.total == 0) {
-        Section { Hint("‘작업자 · 로그’ 탭에서 투입 인원을 설정하거나, 위의 ‘스샷 · 텍스트’를 사용하세요.") }
+        Section { Hint("‘작업자 · 로그’ 탭에서 투입 인원을 설정하거나, 위의 지정 작업순서 카드를 펼쳐 ‘스샷 · 텍스트’를 사용하세요.") }
         return
     }
 
@@ -292,6 +288,10 @@ private fun SequenceCard(
         data.foldSequence,
         { model.update { it.copy(foldSequence = !it.foldSequence) } },
     ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AlarmToggle(model, data.alarmSettings.enabled, Modifier.weight(1f))
+            ImportButtons(model, Modifier.weight(1f))
+        }
         Hint("1. 순환 순서 (기본 로테이션)")
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Pattern.entries.forEach { p ->
