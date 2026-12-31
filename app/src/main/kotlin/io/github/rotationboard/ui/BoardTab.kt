@@ -1,5 +1,10 @@
 package io.github.rotationboard.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,12 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.rotationboard.AppViewModel
+import io.github.rotationboard.alarm.AlarmScheduler
 import io.github.rotationboard.core.Phase
 import io.github.rotationboard.core.AppData
 import io.github.rotationboard.core.Bundle
@@ -83,6 +90,26 @@ fun Banner(model: AppViewModel, data: AppData, now: LocalDateTime) {
 private fun activeMarker(snap: Snapshot): String =
     if (snap.sched.phase == Phase.WORK && snap.sched.workOrder > 0) snap.sched.workOrder.toString() else "★"
 
+/** 전체 교대 알람을 한 번에 켜고 끈다. 예약 갱신은 저장 후 ViewModel 이 처리한다. */
+@Composable
+private fun AlarmToggle(model: AppViewModel, enabled: Boolean, modifier: Modifier) {
+    val context = LocalContext.current
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok) model.toast("알림이 꺼져 있어요. ‘설정’ 탭의 ‘알림 권한’에서 허용해 주세요")
+    }
+    fun toggle() {
+        val next = !enabled
+        model.update { it.copy(alarmSettings = it.alarmSettings.copy(enabled = next)) }
+        model.toast(if (next) "전체 알람을 켰어요" else "전체 알람을 껐어요")
+        if (!next) AlarmScheduler.cancelSnooze(context)
+        else if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) request.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    if (enabled) CompactButton("🔔 알람 ON", modifier, onClick = ::toggle)
+    else SmallButton("🔕 알람 OFF", modifier.heightIn(min = 38.dp), fontSize = 13.sp, onClick = ::toggle)
+}
+
 private fun signed(n: Int) = if (n > 0) "+$n" else n.toString()
 
 @Composable
@@ -92,7 +119,10 @@ fun BoardTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
     val selection = rememberSaveable(saver = stateListSaver<Int>()) { mutableStateListOf<Int>() }
     val bundles = RotationEngine.validBundles(data.bundles, data.meta.total)
 
-    ImportButtons(model)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AlarmToggle(model, data.alarmSettings.enabled, Modifier.weight(1f))
+        ImportButtons(model, Modifier.weight(1f))
+    }
     SequenceCard(model, data, snap, bundleMode) {
         bundleMode = it
         selection.clear()
@@ -123,7 +153,7 @@ fun BoardTab(model: AppViewModel, data: AppData, now: LocalDateTime) {
     }
 
     if (data.meta.total == 0) {
-        Section { Hint("‘작업자 · 로그’ 탭에서 투입 인원을 설정하거나, 위의 자동 입력을 사용하세요.") }
+        Section { Hint("‘작업자 · 로그’ 탭에서 투입 인원을 설정하거나, 위의 ‘스샷 · 텍스트’를 사용하세요.") }
         return
     }
 

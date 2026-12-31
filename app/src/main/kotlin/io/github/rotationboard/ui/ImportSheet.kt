@@ -26,7 +26,7 @@ import io.github.rotationboard.core.TimeDraft
 import java.io.File
 
 @Composable
-fun ImportButtons(model: AppViewModel) {
+fun ImportButtons(model: AppViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
     var photo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -37,8 +37,8 @@ fun ImportButtons(model: AppViewModel) {
         val uri = photo
         if (taken && uri != null) model.recognize(android.net.Uri.parse(uri))
     }
-    Box {
-        CompactButton("📷 자동 입력 (스크린샷 · 텍스트)", Modifier.fillMaxWidth()) { open = true }
+    Box(modifier) {
+        CompactButton("📷 스샷 · 텍스트", Modifier.fillMaxWidth()) { open = true }
         DropdownMenu(open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text("갤러리 · 스크린샷") }, onClick = {
                 open = false

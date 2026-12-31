@@ -203,7 +203,7 @@ fun CompactButton(text: String, modifier: Modifier = Modifier, enabled: Boolean 
         modifier = modifier.heightIn(min = 38.dp),
         shape = RoundedCornerShape(8.dp),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-    ) { Text(text, fontSize = 13.sp) }
+    ) { Text(text, fontSize = 13.sp, maxLines = 1) }
 }
 
 @Composable
