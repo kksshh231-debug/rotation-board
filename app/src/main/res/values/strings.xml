@@ -4,4 +4,7 @@
     <string name="widget_refresh">새로고침</string>
     <string name="widget_mini_label">순환 보드 미니</string>
     <string name="widget_mini_description">내 자리 칸과 시간 1줄</string>
+    <string name="widget_off_mini">전체 기능 OFF · 탭해서 켜기</string>
+    <string name="widget_off_title">⏸ 전체 기능 OFF</string>
+    <string name="widget_off_text">알람 · 일자 이동 · 연동이 모두 꺼져 있어요\n탭해서 앱에서 켜기</string>
 </resources>

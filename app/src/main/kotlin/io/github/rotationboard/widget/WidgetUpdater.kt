@@ -30,7 +30,7 @@ import io.github.rotationboard.ui.ThemeColors
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** 홈 화면 위젯을 그리고, 내용이 바뀌는 다음 시각에 갱신을 예약한다. */
+/** 홈 화면 위젯을 그리고, 내용이 바뀌는 다음 시각에 갱신을 예약한다. 전체 기능이 꺼지면 안내만 보인다. */
 object WidgetUpdater {
     /** 칸이 적어도 한 칸이 너무 커지지 않게 채우는 최소 행 수 */
     private const val MIN_ROWS = 6
@@ -48,6 +48,12 @@ object WidgetUpdater {
         }
         val now = LocalDateTime.now()
         val scale = data.widgetTextScale.coerceIn(80, 140) / 100f
+        if (data.master.off) {
+            if (boards.isNotEmpty()) manager.updateAppWidget(boards, blindViews(context, data.theme, scale))
+            if (minis.isNotEmpty()) manager.updateAppWidget(minis, miniOffViews(context, data.theme, scale))
+            cancel(context)
+            return
+        }
         if (boards.isNotEmpty()) {
             val board = WidgetModel.build(data, now)
             boards.forEach { id ->
@@ -114,6 +120,47 @@ object WidgetUpdater {
         return views
     }
 
+    private fun miniOffViews(context: Context, theme: AppTheme, scale: Float): RemoteViews {
+        val paint = Painter(context, theme)
+        val views = RemoteViews(context.packageName, R.layout.widget_rotation_mini_off)
+        views.setInt(R.id.mini_root, "setBackgroundResource", miniBackground(context, theme))
+        paint.text(views, R.id.mini_marker) { it.muted }
+        paint.text(views, R.id.mini_name) { it.muted }
+        views.textSize(R.id.mini_marker, 15f, scale)
+        views.textSize(R.id.mini_name, 14f, scale)
+        views.setOnClickPendingIntent(R.id.mini_root, openApp(context))
+        return views
+    }
+
+    /** 전체 보드 위젯의 블라인드 상태: 보드를 숨기고 안내만 보인다. */
+    private fun blindViews(context: Context, theme: AppTheme, scale: Float): RemoteViews {
+        val paint = Painter(context, theme)
+        val views = RemoteViews(context.packageName, R.layout.widget_board)
+        paint.fill(views, R.id.widget_bg) { it.bg }
+        showBoard(views, false)
+        // 가려진 보드에 이름이 남지 않게 비운다.
+        views.removeAllViews(R.id.widget_rh)
+        views.removeAllViews(R.id.widget_lh)
+        listOf(R.id.widget_name, R.id.widget_summary, R.id.widget_rh_title, R.id.widget_lh_title).forEach {
+            views.setTextViewText(it, "")
+        }
+        paint.text(views, R.id.widget_blind_title) { it.ink }
+        paint.text(views, R.id.widget_blind_text) { it.muted }
+        views.textSize(R.id.widget_blind_title, 15f, scale)
+        views.textSize(R.id.widget_blind_text, 11f, scale)
+        views.setOnClickPendingIntent(R.id.widget_root, openApp(context))
+        return views
+    }
+
+    /** 위젯은 이전 상태 위에 다시 그려지므로 보이기·숨기기를 항상 함께 지정한다. */
+    private fun showBoard(views: RemoteViews, show: Boolean) {
+        val board = if (show) View.VISIBLE else View.GONE
+        listOf(R.id.widget_header, R.id.widget_titles, R.id.widget_columns).forEach {
+            views.setViewVisibility(it, board)
+        }
+        views.setViewVisibility(R.id.widget_blind, if (show) View.GONE else View.VISIBLE)
+    }
+
     private fun miniBackground(context: Context, theme: AppTheme): Int = when {
         theme == AppTheme.DARK -> R.drawable.widget_mini_bg_dark
         theme == AppTheme.LIGHT -> R.drawable.widget_mini_bg_light
@@ -153,6 +200,7 @@ object WidgetUpdater {
         val paint = Painter(context, theme)
         val views = RemoteViews(context.packageName, R.layout.widget_board)
         paint.fill(views, R.id.widget_bg) { it.bg }
+        showBoard(views, true)
         views.setTextViewText(R.id.widget_marker, board.marker)
         paint.text(views, R.id.widget_marker) { it.star }
         views.setTextViewText(R.id.widget_name, board.name)

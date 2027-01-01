@@ -5,7 +5,7 @@
         android:scaleType="fitXY" android:src="@drawable/widget_round" android:importantForAccessibility="no" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
         android:orientation="vertical" android:padding="8dp">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        <LinearLayout android:id="@+id/widget_header" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:gravity="center_vertical" android:orientation="horizontal">
             <TextView android:id="@+id/widget_marker" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:maxLines="1" android:ellipsize="end" android:textSize="15sp" android:textStyle="bold" android:layout_marginEnd="4dp" />
@@ -17,19 +17,27 @@
                 android:contentDescription="@string/widget_refresh" android:gravity="center"
                 android:text="⟳" android:textSize="17sp" />
         </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        <LinearLayout android:id="@+id/widget_titles" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal">
             <TextView android:id="@+id/widget_rh_title" android:layout_width="0dp" android:layout_height="wrap_content"
         android:maxLines="1" android:ellipsize="end" android:textSize="11sp" android:textStyle="bold" android:layout_weight="1" />
             <TextView android:id="@+id/widget_lh_title" android:layout_width="0dp" android:layout_height="wrap_content"
         android:maxLines="1" android:ellipsize="end" android:textSize="11sp" android:textStyle="bold" android:layout_weight="1" android:layout_marginStart="6dp" />
         </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        <LinearLayout android:id="@+id/widget_columns" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
             android:baselineAligned="false" android:orientation="horizontal">
             <LinearLayout android:id="@+id/widget_rh" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:orientation="vertical" />
             <LinearLayout android:id="@+id/widget_lh" android:layout_width="0dp" android:layout_height="match_parent"
                 android:layout_weight="1" android:layout_marginStart="6dp" android:orientation="vertical" />
         </LinearLayout>
+    </LinearLayout>
+    <!-- 전체 기능 OFF 안내 -->
+    <LinearLayout android:id="@+id/widget_blind" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="center" android:orientation="vertical" android:padding="8dp" android:visibility="gone">
+        <TextView android:id="@+id/widget_blind_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:gravity="center" android:text="@string/widget_off_title" android:textSize="15sp" android:textStyle="bold" />
+        <TextView android:id="@+id/widget_blind_text" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:gravity="center" android:text="@string/widget_off_text" android:textSize="11sp" android:layout_marginTop="4dp" />
     </LinearLayout>
 </FrameLayout>

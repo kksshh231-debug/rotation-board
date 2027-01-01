@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 전체 기능 OFF 일 때의 1줄 안내. 안내 문구가 잘리지 않게 폭 제한이 없는 별도 레이아웃을 쓴다. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mini_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_mini_bg_dark" android:gravity="center" android:orientation="horizontal">
+    <TextView android:id="@+id/mini_marker" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:maxLines="1" android:text="⏸" android:textSize="15sp" android:textStyle="bold"
+        android:layout_marginStart="8dp" android:layout_marginEnd="6dp" />
+    <TextView android:id="@+id/mini_name" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:maxLines="1" android:ellipsize="end" android:textSize="14sp" android:textStyle="bold"
+        android:text="@string/widget_off_mini" android:layout_marginEnd="8dp" />
+</LinearLayout>
