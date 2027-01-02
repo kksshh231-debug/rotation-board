@@ -170,11 +170,13 @@ private fun DayRotCard(model: AppViewModel, data: AppData, offset: Int) {
         }
         Hint(
             "자동 +1 ${if (rot.enabled) "ON" else "OFF"} · 기준일 ${rot.baseDate} · " +
-                "${describeOperatingDays(rot.days)} · 보정 ${if (offset > 0) "+$offset" else "$offset"}",
+                "${describeOperatingDays(rot.days)} · 보정 ${if (offset > 0) "+$offset" else "$offset"}" +
+                if (data.master.off) " · ⏸ 전체 기능 OFF" else "",
         )
         if (open) {
             CheckRow("운영일이 지날 때마다 자동 +1", rot.enabled) { v ->
-                model.update { it.copy(dayRot = it.dayRot.copy(enabled = v)) }
+                if (data.master.off) model.toast(MASTER_OFF_HINT)
+                else model.update { it.copy(dayRot = it.dayRot.copy(enabled = v)) }
             }
             if (rot.enabled) {
                 DateButton(rot.baseDate, "기준일 선택", Modifier.fillMaxWidth()) { v ->

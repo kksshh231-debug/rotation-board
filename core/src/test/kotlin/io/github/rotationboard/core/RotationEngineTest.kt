@@ -298,4 +298,60 @@ class RotationEngineTest {
         // 꺼 둔 동안에는 시간이 지나도 그대로다.
         assertEquals(6, RotationEngine.snapshot(RotationEngine.toggleMaster(d, now), at("12:30", date)).step)
     }
+
+    @Test fun masterOffBlocksSyncAndReset() {
+        val date = monday.plusDays(2)
+        val d = data(3, 2, hours(4)).copy(
+            dayRot = DayRot(baseDate = monday.toString(), manualDate = date.toString(), manualOffset = 1),
+        )
+        val off = RotationEngine.toggleMaster(d, at("10:30", date))
+        assertTrue(off.master.off)
+        assertFalse(off.meta.autoSync)
+        assertEquals("연동 버튼 무시", off, RotationEngine.toggleSync(off, at("11:30", date)))
+        assertEquals("현재 버튼 무시", off, RotationEngine.resetToNow(off))
+        assertFalse(off.meta.autoSync)
+        assertEquals(1, off.dayRot.manualOffset)
+    }
+
+    @Test fun masterOffStopsAutoOffsetEvenIfDayRotIsOn() {
+        val date = monday.plusDays(3)
+        val d = data(3, 2, hours(4)).copy(dayRot = DayRot(enabled = true, baseDate = monday.toString()))
+        assertEquals(3, RotationEngine.autoOffset(d, date))
+        val off = RotationEngine.toggleMaster(d, at("10:30", date))
+        assertFalse(off.dayRot.enabled)
+        // 다른 경로로 일자 이동을 다시 켜도 전체 기능 OFF 동안에는 움직이지 않는다.
+        val dayRotBackOn = off.copy(dayRot = off.dayRot.copy(enabled = true))
+        assertEquals(0, RotationEngine.autoOffset(dayRotBackOn, date))
+        val snap = RotationEngine.snapshot(dayRotBackOn, at("11:30", date))
+        assertEquals(0, snap.autoOffset)
+        assertEquals(off.meta.step, snap.step)
+        assertEquals("시간이 지나도 고정", off.meta.step, RotationEngine.snapshot(dayRotBackOn, at("12:30", date)).step)
+    }
+
+    @Test fun nudgeWhileMasterOffOnlyMovesPinnedStep() {
+        val date = monday.plusDays(2)
+        val d = data(3, 2, hours(4)).copy(dayRot = DayRot(baseDate = monday.toString()))
+        val off = RotationEngine.toggleMaster(d, at("10:30", date))
+        val pinned = off.meta.step
+        val moved = RotationEngine.nudge(off, at("10:30", date), 1)
+        assertTrue(moved.master.off)
+        assertFalse(moved.meta.autoSync)
+        assertEquals(pinned + 1, moved.meta.step)
+        assertEquals(pinned + 1, RotationEngine.snapshot(moved, at("12:30", date)).step)
+    }
+
+    @Test fun masterOnRestoresLiveStep() {
+        val date = monday.plusDays(2)
+        val d = data(3, 2, hours(4)).copy(dayRot = DayRot(baseDate = monday.toString()))
+        val off = RotationEngine.toggleMaster(d, at("09:30", date))
+        val frozen = RotationEngine.snapshot(off, at("09:30", date)).step
+        assertEquals(frozen, RotationEngine.snapshot(off, at("11:30", date)).step)
+        val on = RotationEngine.toggleMaster(off, at("11:30", date))
+        assertFalse(on.master.off)
+        assertEquals(
+            RotationEngine.snapshot(d, at("11:30", date)).step,
+            RotationEngine.snapshot(on, at("11:30", date)).step,
+        )
+        assertTrue(frozen < RotationEngine.snapshot(on, at("11:30", date)).step)
+    }
 }

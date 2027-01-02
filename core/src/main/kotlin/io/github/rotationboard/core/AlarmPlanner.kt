@@ -14,10 +14,10 @@ object AlarmPlanner {
     /** 8주 주기 구간까지 찾을 수 있는 범위 */
     private const val SEARCH_DAYS = 70L
 
-    /** after 보다 뒤에 울릴 가장 이른 알람. 알람이 꺼져 있거나 대상이 없으면 null */
+    /** after 보다 뒤에 울릴 가장 이른 알람. 알람이 꺼져 있거나 전체 기능 OFF 거나 대상이 없으면 null */
     fun next(data: AppData, after: LocalDateTime): PlannedAlarm? {
         val settings = data.alarmSettings
-        if (!settings.enabled) return null
+        if (data.master.off || !settings.enabled) return null
         val lead = settings.leadMinutes.toLong()
         var best: PlannedAlarm? = null
         // 어제 시작한 야간 근무의 새벽 구간부터 본다.

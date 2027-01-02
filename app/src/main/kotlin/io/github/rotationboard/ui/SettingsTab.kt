@@ -159,9 +159,16 @@ private fun AlarmSection(model: AppViewModel, data: AppData, now: LocalDateTime)
 
     Section {
         SectionTitle("교대 알람")
+        if (data.master.off) {
+            Hint("⏸ 전체 기능 OFF 상태예요. ‘순환 보드’의 ‘⚡ 전체 ON’을 누르면 알람을 다시 켤 수 있어요.")
+        }
         SwitchRow("알람 사용", null, settings.enabled) { on ->
-            edit { it.copy(enabled = on) }
-            if (on) requestNotifications() else AlarmScheduler.cancelSnooze(context)
+            if (data.master.off) {
+                model.toast(MASTER_OFF_HINT)
+            } else {
+                edit { it.copy(enabled = on) }
+                if (on) requestNotifications() else AlarmScheduler.cancelSnooze(context)
+            }
         }
         LabeledDropdown("미리알림", leadTitle(settings.leadMinutes), LEADS, ::leadTitle) { v ->
             edit { it.copy(leadMinutes = v) }

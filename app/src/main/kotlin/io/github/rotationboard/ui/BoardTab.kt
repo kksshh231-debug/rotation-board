@@ -39,6 +39,7 @@ import java.time.LocalDateTime
 @Composable
 fun Banner(model: AppViewModel, data: AppData, now: LocalDateTime) {
     val snap = remember(data, now) { RotationEngine.snapshot(data, now) }
+    val locked = data.master.off
     val bundles = RotationEngine.validBundles(data.bundles, data.meta.total)
     val me = data.meta.myWorkerId.coerceIn(0, (data.meta.total - 1).coerceAtLeast(0))
     val name = data.worker(me).name
@@ -59,14 +60,17 @@ fun Banner(model: AppViewModel, data: AppData, now: LocalDateTime) {
         snap.manualOffset != 0 -> " · 수동보정 ${signed(snap.manualOffset)}"
         else -> ""
     }
+    // 전체 기능 OFF 동안에는 시계·구간 문구를 멈춘 안내로 바꾼다.
+    val status = if (locked) "⏸ 전체 기능 OFF · 알람·일자 이동·연동 정지 · step ${snap.step}"
+        else "${formatTime(now.hour, now.minute)} · ${snap.sched.text} · 교대 step ${snap.step}$correction"
 
     Section(Modifier.padding(start = 10.dp, end = 10.dp, top = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(position, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                Hint("${formatTime(now.hour, now.minute)} · ${snap.sched.text} · 교대 step ${snap.step}$correction")
+                Hint(status)
             }
-            ChoiceButton(if (data.meta.autoSync) "연동 ON" else "수동", data.meta.autoSync) {
+            ChoiceButton(if (data.meta.autoSync) "연동 ON" else "수동", data.meta.autoSync, enabled = !locked) {
                 model.update { RotationEngine.toggleSync(it, now) }
             }
         }
@@ -77,11 +81,11 @@ fun Banner(model: AppViewModel, data: AppData, now: LocalDateTime) {
                 label = { "${it + 1}. ${data.worker(it).name}" },
                 modifier = Modifier.weight(1f),
                 leading = if (data.meta.total == 0) null else {
-                    { TwinkleStar(activeMarker(snap)) }
+                    { BoardMarker(snap, locked) }
                 },
             ) { id -> model.update { it.copy(meta = it.meta.copy(myWorkerId = id)) } }
             SmallButton("◀") { model.update { RotationEngine.nudge(it, now, -1) } }
-            SmallButton("현재") { model.update { RotationEngine.resetToNow(it) } }
+            SmallButton("현재", enabled = !locked) { model.update { RotationEngine.resetToNow(it) } }
             SmallButton("▶") { model.update { RotationEngine.nudge(it, now, 1) } }
         }
     }
@@ -90,6 +94,16 @@ fun Banner(model: AppViewModel, data: AppData, now: LocalDateTime) {
 /** 강조 작업자 표시: 작업 중이면 오늘의 작업 구간 순번, 아니면 ★ */
 private fun activeMarker(snap: Snapshot): String =
     if (snap.sched.phase == Phase.WORK && snap.sched.workOrder > 0) snap.sched.workOrder.toString() else "★"
+
+/** 전체 기능 OFF 동안에는 반짝이지 않는 ⏸ 를 보여 준다. */
+@Composable
+private fun BoardMarker(snap: Snapshot, locked: Boolean) {
+    if (locked) {
+        Text("⏸", color = Palette.muted, fontSize = 13.sp, modifier = Modifier.padding(end = 3.dp))
+    } else {
+        TwinkleStar(activeMarker(snap))
+    }
+}
 
 /** 교대 알람·일자 이동·시간 연동을 한 번에 끄고 되돌린다. 알람 예약 갱신은 저장 후 ViewModel 이 처리한다. */
 @Composable
@@ -254,7 +268,7 @@ private fun SlotCard(
             }
             Spacer(Modifier.width(6.dp))
             if (worker != null && worker == data.meta.myWorkerId) {
-                TwinkleStar(activeMarker(snap))
+                BoardMarker(snap, data.master.off)
             }
             Text(
                 when {

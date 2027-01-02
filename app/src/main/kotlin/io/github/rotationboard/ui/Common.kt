@@ -105,6 +105,9 @@ object Palette {
 
 val DAY_LABELS = listOf("월", "화", "수", "목", "금", "토", "일")
 
+/** 전체 기능 OFF 동안 막힌 동작을 누를 때 보여 주는 안내 */
+const val MASTER_OFF_HINT = "전체 기능이 꺼져 있어요. 먼저 ‘⚡ 전체 ON’을 눌러 주세요"
+
 fun <T> stateListSaver() = listSaver<SnapshotStateList<T>, T>(
     save = { it.toList() },
     restore = { it.toMutableStateList() },
@@ -211,6 +214,7 @@ fun ChoiceButton(
     text: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     contentPadding: PaddingValues = SmallPadding,
     fontSize: TextUnit = 12.sp,
     onClick: () -> Unit,
@@ -219,11 +223,12 @@ fun ChoiceButton(
         Button(
             onClick,
             modifier.heightIn(min = 34.dp),
+            enabled = enabled,
             shape = RoundedCornerShape(8.dp),
             contentPadding = contentPadding,
         ) { Text(text, fontSize = fontSize, maxLines = 1) }
     } else {
-        SmallButton(text, modifier, contentPadding = contentPadding, fontSize = fontSize, onClick = onClick)
+        SmallButton(text, modifier, enabled = enabled, contentPadding = contentPadding, fontSize = fontSize, onClick = onClick)
     }
 }
 

@@ -184,6 +184,10 @@ object RotationEngine {
         return countOperatingDays(base, date, dayRot.days.ifEmpty { DEFAULT_OPERATING_DAYS })
     }
 
+    /** 전체 기능 OFF 이면 일자 이동을 멈춘다. */
+    fun autoOffset(data: AppData, date: LocalDate): Int =
+        if (data.master.off) 0 else autoOffset(data.dayRot, date)
+
     fun manualOffset(dayRot: DayRot, date: LocalDate) =
         if (dayRot.manualDate == date.toString()) dayRot.manualOffset else 0
 
@@ -274,16 +278,23 @@ object RotationEngine {
 
     fun snapshot(data: AppData, now: LocalDateTime): Snapshot {
         val sched = schedule(data.rows, now)
-        val auto = autoOffset(data.dayRot, sched.workDate)
+        val locked = data.master.off
+        val auto = autoOffset(data, sched.workDate)
         val manual = manualOffset(data.dayRot, sched.workDate)
-        val step = if (data.meta.autoSync) (sched.step + auto + manual).coerceAtLeast(0) else data.meta.step.coerceAtLeast(0)
+        // 전체 기능 OFF 동안에는 시간이 지나도 고정한 step 그대로 둔다.
+        val step = if (!locked && data.meta.autoSync) {
+            (sched.step + auto + manual).coerceAtLeast(0)
+        } else data.meta.step.coerceAtLeast(0)
         return Snapshot(sched, auto, manual, step, place(data, step))
     }
 
     /** ◀ / ▶. 연동 중에는 연동을 끄지 않고 당일 오프셋만 바꾼다. */
     fun nudge(data: AppData, now: LocalDateTime, delta: Int): AppData {
         val meta = data.meta
-        if (!meta.autoSync) return data.copy(meta = meta.copy(step = (meta.step + delta).coerceAtLeast(0)))
+        // 전체 기능 OFF 동안에는 고정된 step 만 손으로 옮기고 연동은 다시 켜지 않는다.
+        if (data.master.off || !meta.autoSync) {
+            return data.copy(meta = meta.copy(step = (meta.step + delta).coerceAtLeast(0)))
+        }
         val s = snapshot(data, now)
         // step 0 아래로는 쌓지 않는다.
         if (delta < 0 && s.sched.step + s.autoOffset + s.manualOffset <= 0) return data
@@ -292,8 +303,9 @@ object RotationEngine {
         )
     }
 
-    /** 연동 ↔ 수동 전환. 수동으로 바꿀 때 지금 step 에서 이어간다. */
+    /** 연동 ↔ 수동 전환. 수동으로 바꿀 때 지금 step 에서 이어간다. 전체 기능 OFF 동안에는 바뀌지 않는다. */
     fun toggleSync(data: AppData, now: LocalDateTime): AppData {
+        if (data.master.off) return data
         val meta = data.meta
         return if (meta.autoSync) data.copy(meta = meta.copy(autoSync = false, step = snapshot(data, now).step))
         else data.copy(meta = meta.copy(autoSync = true))
@@ -325,11 +337,14 @@ object RotationEngine {
         )
     }
 
-    /** `현재` 버튼: 연동 복귀 + 수동 보정 초기화 */
-    fun resetToNow(data: AppData) = data.copy(
-        meta = data.meta.copy(autoSync = true),
-        dayRot = data.dayRot.copy(manualDate = "", manualOffset = 0),
-    )
+    /** `현재` 버튼: 연동 복귀 + 수동 보정 초기화. 전체 기능 OFF 동안에는 바뀌지 않는다. */
+    fun resetToNow(data: AppData): AppData {
+        if (data.master.off) return data
+        return data.copy(
+            meta = data.meta.copy(autoSync = true),
+            dayRot = data.dayRot.copy(manualDate = "", manualOffset = 0),
+        )
+    }
 
     /** 인원을 줄인 뒤 범위를 벗어난 칸은 화면에서 제외한다. */
     fun validBundles(bundles: List<Bundle>, total: Int): List<Bundle> = bundles.mapNotNull { b ->

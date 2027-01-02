@@ -3,7 +3,9 @@ package io.github.rotationboard.core
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AlarmPlannerTest {
@@ -78,6 +80,18 @@ class AlarmPlannerTest {
     @Test fun findsLongCycleRows() {
         val d = data(row("08:00", "09:00").copy(override = true, weeks = 8, startDate = monday.toString(), days = listOf(1)))
         assertEquals(at("08:00", monday.plusWeeks(8)), trigger(d, at("08:00")))
+    }
+
+    @Test fun masterOffHasNoAlarmEvenIfAlarmSettingIsOn() {
+        val d = data(row("08:00", "09:00"))
+        val off = RotationEngine.toggleMaster(d, at("07:00"))
+        assertTrue(off.master.off)
+        assertFalse(off.alarmSettings.enabled)
+        // 다른 경로로 알람 설정을 다시 켜도 전체 기능 OFF 동안에는 울리지 않는다.
+        val alarmBackOn = off.copy(alarmSettings = off.alarmSettings.copy(enabled = true))
+        assertNull(AlarmPlanner.next(alarmBackOn, at("07:00")))
+        // 전체 ON 으로 돌리면 이전 알람 설정이 복구된다.
+        assertEquals(at("08:00"), trigger(RotationEngine.toggleMaster(off, at("07:00")), at("07:00")))
     }
 
     @Test fun messageShowsNextPositionBundleAndLabel() {
